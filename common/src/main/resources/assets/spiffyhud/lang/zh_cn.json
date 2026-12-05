@@ -126,6 +126,8 @@
   "spiffyhud.elements.compass.death_pointer.texture.desc": "用一张自定义图片替换死亡指针标记。留空则会使用带颜色的条状标记。",
   "spiffyhud.elements.compass.death_pointer.y_offset": "死亡指针 Y 轴偏移",
   "spiffyhud.elements.compass.death_pointer.y_offset.desc": "上下移动死亡指针。可以用占位符来实现动画效果。",
+  "spiffyhud.elements.compass.degree_offset": "角度偏移",
+  "spiffyhud.elements.compass.degree_offset.desc": "将指南针旋转指定的角度，让它的中心显示与你朝向不同的方向。负值显示你左边的情况，正值显示你右边的情况。支持占位符。\n\n搭配“视野范围”使用，可以把指南针拆成多个部分，比如中间一个大的，两侧各一个小的。指针始终指向你实际面对的方向，所以当这个方向超出可见范围时，指针会隐藏。",
   "spiffyhud.elements.compass.degrees.text.color": "度数数字颜色 [HEX]",
   "spiffyhud.elements.compass.degrees.text.enabled": "显示度数数字：%s",
   "spiffyhud.elements.compass.degrees.text.outline": "为度数数字描边：%s",
