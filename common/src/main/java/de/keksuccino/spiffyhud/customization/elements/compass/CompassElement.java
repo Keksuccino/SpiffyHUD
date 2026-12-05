@@ -1893,9 +1893,8 @@ public class CompassElement extends AbstractElement {
             cardinalScale = rowScale * cardinalMultiplier;
             numberScale = rowScale * degreeMultiplier;
             if (this.pixelPerfectText) {
-                // Rounded down, so the text never grows out of its row
-                cardinalScale = SpiffyRenderUtils.snapScaleDownToPixels(cardinalScale);
-                numberScale = SpiffyRenderUtils.snapScaleDownToPixels(numberScale);
+                cardinalScale = CompassArt.snapRowTextScale(cardinalScale);
+                numberScale = CompassArt.snapRowTextScale(numberScale);
             }
             cardinalCenterY = (rowTop + rowBottom) / 2.0F;
             numberCenterY = cardinalCenterY;
