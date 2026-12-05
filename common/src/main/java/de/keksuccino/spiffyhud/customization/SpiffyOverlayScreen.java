@@ -418,7 +418,7 @@ public class SpiffyOverlayScreen extends ModernScreen {
             graphics.pose().translate(this.width / 2, this.height / 2, 0.0f);
             graphics.pose().pushPose();
             graphics.pose().scale(2.0f, 2.0f, 2.0f);
-            graphics.drawString(Minecraft.getInstance().font, subtitle, -subtitleWidth / 2, 6, 0xFFFFFF);
+            graphics.drawString(Minecraft.getInstance().font, subtitle, -subtitleWidth / 2, 6, -1);
             graphics.pose().popPose();
             graphics.pose().popPose();
             RenderingUtils.resetShaderColor(graphics);
