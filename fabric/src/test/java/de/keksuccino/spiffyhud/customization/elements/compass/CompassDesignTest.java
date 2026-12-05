@@ -108,6 +108,17 @@ class CompassDesignTest {
     }
 
     @Test
+    void rowTextSticksToWholeFontSizesFromTheNormalSizeOn() {
+        // Rows of slightly different heights show the same text size, which is never bigger than the row allows
+        assertEquals(1.0F, CompassArt.snapRowTextScale(1.36F, 3.0D), DELTA);
+        assertEquals(1.0F, CompassArt.snapRowTextScale(1.27F, 2.0D), DELTA);
+        assertEquals(2.0F, CompassArt.snapRowTextScale(2.9F, 3.0D), DELTA);
+        // Smaller text keeps whole screen pixels
+        assertEquals(2.0F / 3.0F, CompassArt.snapRowTextScale(0.95F, 3.0D), DELTA);
+        assertEquals(0.5F, CompassArt.snapRowTextScale(0.95F, 2.0D), DELTA);
+    }
+
+    @Test
     void bottomPointersAreTheTopPointersFlipped() {
         for (MinimapDesign design : MinimapDesign.values()) {
             MinimapIconAtlas atlas = MinimapIconAtlas.paint(design);
