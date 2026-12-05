@@ -1191,6 +1191,7 @@ public class CompassElement extends AbstractElement {
         if (created == null) {
             return null;
         }
+        created.setId(FlatMobRenderUtils.nextRenderEntityId());
         created.setNoGravity(true);
         created.setNoAi(true);
         if (hostile) {
