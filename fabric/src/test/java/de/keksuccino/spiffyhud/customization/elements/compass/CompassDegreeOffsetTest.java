@@ -42,23 +42,23 @@ class CompassDegreeOffsetTest {
 
     @Test
     void offsetsWrapToLessThanHalfATurn() {
-        assertEquals(45.0F, CompassProjection.wrapDegreeOffset(45.0F), DELTA);
-        assertEquals(-45.0F, CompassProjection.wrapDegreeOffset(-45.0F), DELTA);
-        assertEquals(-90.0F, CompassProjection.wrapDegreeOffset(270.0F), DELTA);
-        assertEquals(90.0F, CompassProjection.wrapDegreeOffset(-270.0F), DELTA);
-        assertEquals(0.0F, CompassProjection.wrapDegreeOffset(360.0F), DELTA);
-        assertEquals(0.0F, CompassProjection.wrapDegreeOffset(-360.0F), DELTA);
+        assertEquals(45.0F, CompassProjection.wrapDegrees(45.0F), DELTA);
+        assertEquals(-45.0F, CompassProjection.wrapDegrees(-45.0F), DELTA);
+        assertEquals(-90.0F, CompassProjection.wrapDegrees(270.0F), DELTA);
+        assertEquals(90.0F, CompassProjection.wrapDegrees(-270.0F), DELTA);
+        assertEquals(0.0F, CompassProjection.wrapDegrees(360.0F), DELTA);
+        assertEquals(0.0F, CompassProjection.wrapDegrees(-360.0F), DELTA);
         // Half a turn always ends up on the negative side, like Minecraft's Mth.wrapDegrees
-        assertEquals(-180.0F, CompassProjection.wrapDegreeOffset(180.0F), DELTA);
-        assertEquals(-180.0F, CompassProjection.wrapDegreeOffset(-180.0F), DELTA);
+        assertEquals(-180.0F, CompassProjection.wrapDegrees(180.0F), DELTA);
+        assertEquals(-180.0F, CompassProjection.wrapDegrees(-180.0F), DELTA);
     }
 
     @Test
     void multiPartCompassShowsEveryDirectionWithoutGaps() {
         // The setup from issue #73: a big center part with a 100 degree field of view,
         // and two smaller side parts with 130 degrees each, turned 115 degrees to the left and right
-        CompassProjection center = new CompassProjection(100.0F, 300.0F, 100.0F);
-        CompassProjection side = new CompassProjection(0.0F, 90.0F, 130.0F);
+        CompassProjection center = new CompassProjection(100.0F, 300.0F, 100.0F, 0.0F);
+        CompassProjection side = new CompassProjection(0.0F, 90.0F, 130.0F, 0.0F);
         for (float playerHeading = 0.0F; playerHeading < 360.0F; playerHeading += 45.0F) {
             for (int direction = 0; direction < 360; direction++) {
                 boolean inCenter = center.isVisible(relativeTo(direction, playerHeading, 0.0F));
@@ -71,8 +71,8 @@ class CompassDegreeOffsetTest {
 
     @Test
     void facingDirectionIsOnlyVisibleOnTheCenterPart() {
-        CompassProjection center = new CompassProjection(100.0F, 300.0F, 100.0F);
-        CompassProjection side = new CompassProjection(0.0F, 90.0F, 130.0F);
+        CompassProjection center = new CompassProjection(100.0F, 300.0F, 100.0F, 0.0F);
+        CompassProjection side = new CompassProjection(0.0F, 90.0F, 130.0F, 0.0F);
         float playerHeading = 200.0F;
         assertTrue(center.isVisible(relativeTo(playerHeading, playerHeading, 0.0F)));
         assertFalse(side.isVisible(relativeTo(playerHeading, playerHeading, -115.0F)));
@@ -84,20 +84,20 @@ class CompassDegreeOffsetTest {
 
     @Test
     void fullCircleCompassKeepsTheFacingDirectionVisibleForEveryOffset() {
-        CompassProjection projection = new CompassProjection(0.0F, 240.0F, 360.0F);
+        CompassProjection projection = new CompassProjection(0.0F, 240.0F, 360.0F, 0.0F);
         for (float offset = -360.0F; offset <= 360.0F; offset += 15.0F) {
-            float wrappedOffset = CompassProjection.wrapDegreeOffset(offset);
+            float wrappedOffset = CompassProjection.wrapDegrees(offset);
             assertTrue(projection.isVisible(-wrappedOffset), "offset " + offset);
         }
         // A quarter turn to the right puts the facing direction a quarter of the width left of the center
-        assertEquals(60.0F, projection.screenX(-CompassProjection.wrapDegreeOffset(90.0F)), DELTA);
+        assertEquals(60.0F, projection.screenX(-CompassProjection.wrapDegrees(90.0F)), DELTA);
     }
 
     /**
      * Where an absolute direction lands on a compass part, relative to its center, in the same way the compass element calculates it.
      */
     private static float relativeTo(float directionDegrees, float playerHeadingDegrees, float degreeOffset) {
-        return CompassProjection.wrapDegreeOffset(directionDegrees - CompassProjection.offsetHeading(playerHeadingDegrees, degreeOffset));
+        return CompassProjection.wrapDegrees(directionDegrees - CompassProjection.offsetHeading(playerHeadingDegrees, degreeOffset));
     }
 
 }

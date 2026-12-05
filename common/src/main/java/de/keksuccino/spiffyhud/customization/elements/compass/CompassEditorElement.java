@@ -46,6 +46,16 @@ public class CompassEditorElement extends AbstractEditorElement<CompassEditorEle
                 .setStackable(false)
                 .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.degree_offset.desc")));
 
+        this.addStringInputContextMenuEntryTo(this.rightClickMenu, "curvature",
+                        CompassEditorElement.class,
+                        consumes -> consumes.getElement().curvature,
+                        (editorElement, value) -> editorElement.getElement().curvature = (value == null || value.isBlank()) ? CompassElement.DEFAULT_CURVATURE_STRING : value,
+                        null, false, true,
+                        Component.translatable("spiffyhud.elements.compass.curvature"),
+                        true, CompassElement.DEFAULT_CURVATURE_STRING, null, null)
+                .setStackable(false)
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.curvature.desc")));
+
         this.rightClickMenu.addSeparatorEntry("separator_after_field_of_view");
 
         this.addToggleContextMenuEntryTo(this.rightClickMenu, "background_enabled",

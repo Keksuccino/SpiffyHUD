@@ -109,6 +109,8 @@
   "spiffyhud.elements.compass.cardinal.ticks.texture.desc": "Overrides the long tick lines behind the cardinal letters with an image that scales to the compass height while maintaining aspect ratio. The texture stays centered on each cardinal tick.",
   "spiffyhud.elements.compass.cardinal.ticks.y_offset": "Cardinal Tick Lines Y-Offset",
   "spiffyhud.elements.compass.cardinal.ticks.y_offset.desc": "Offsets the long tick lines that align with N/E/S/W. Accepts placeholders so you can animate the entire cardinal track.",
+  "spiffyhud.elements.compass.curvature": "Curvature",
+  "spiffyhud.elements.compass.curvature.desc": "Bends the compass scale like a drum seen from the front: directions near the center get more room, directions near the edges get squeezed together. 0 keeps the scale even, 100 bends it the most. Degree numbers that would overlap near the edges get hidden. Accepts values from 0 to 100 and placeholders.",
   "spiffyhud.elements.compass.death_pointer.color": "Death Pointer Color [HEX]",
   "spiffyhud.elements.compass.death_pointer.color.desc": "Controls the highlight color for the last-death indicator line. Accepts HEX codes and placeholders.",
   "spiffyhud.elements.compass.death_pointer.enabled": "Show Death Pointer: %s",
