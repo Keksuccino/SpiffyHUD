@@ -126,6 +126,8 @@
   "spiffyhud.elements.compass.death_pointer.texture.desc": "Remplace le marqueur du pointeur de mort par une image personnalisée. Laisse vide pour utiliser la barre colorée.",
   "spiffyhud.elements.compass.death_pointer.y_offset": "Décalage Y du pointeur de mort",
   "spiffyhud.elements.compass.death_pointer.y_offset.desc": "Décale l'aiguille du pointeur de mort vers le haut ou le bas. Les placeholders sont autorisés pour les animations.",
+  "spiffyhud.elements.compass.degree_offset": "Décalage en degrés",
+  "spiffyhud.elements.compass.degree_offset.desc": "Fait tourner la boussole de ce nombre de degrés, pour que son centre affiche une autre direction que celle où tu regardes. Les valeurs négatives montrent ce qui est à ta gauche, les valeurs positives ce qui est à ta droite. Les placeholders sont autorisés.\n\nCombine-le avec l'option « Champ de vision » pour créer une boussole en plusieurs parties, par exemple une grande partie au centre avec des parties plus petites sur les côtés. L'aiguille indique toujours la direction dans laquelle tu regardes vraiment, donc elle disparaît quand cette direction sort de la zone visible.",
   "spiffyhud.elements.compass.degrees.text.color": "Couleur des numéros de degrés [HEX]",
   "spiffyhud.elements.compass.degrees.text.enabled": "Afficher les numéros de degrés : %s",
   "spiffyhud.elements.compass.degrees.text.outline": "Contour pour les numéros de degrés : %s",

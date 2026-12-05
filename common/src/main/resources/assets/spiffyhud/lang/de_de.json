@@ -126,6 +126,8 @@
   "spiffyhud.elements.compass.death_pointer.texture.desc": "Überschreibt den Todesmarker mit einem eigenen Bild. Lasse das Feld leer, um den farbigen Balken zu verwenden.",
   "spiffyhud.elements.compass.death_pointer.y_offset": "Y-Versatz des Todesmarkers",
   "spiffyhud.elements.compass.death_pointer.y_offset.desc": "Verschiebt die Todesmarker-Nadel nach oben oder unten. Platzhalter für Animationen sind erlaubt.",
+  "spiffyhud.elements.compass.degree_offset": "Grad-Versatz",
+  "spiffyhud.elements.compass.degree_offset.desc": "Dreht den Kompass um so viele Grad, damit seine Mitte eine andere Richtung zeigt als die, in die du schaust. Negative Werte zeigen, was links von dir ist, positive Werte, was rechts von dir ist. Platzhalter sind erlaubt.\n\nKombiniere das mit der Einstellung „Sichtfeld“, um einen Kompass aus mehreren Teilen zu bauen, zum Beispiel einen großen Teil in der Mitte mit kleineren Teilen an den Seiten. Die Nadel zeigt immer die Richtung, in die du wirklich schaust, und verschwindet deshalb, wenn diese Richtung außerhalb des sichtbaren Bereichs liegt.",
   "spiffyhud.elements.compass.degrees.text.color": "Farbe der Gradzahlen [HEX]",
   "spiffyhud.elements.compass.degrees.text.enabled": "Gradzahlen anzeigen: %s",
   "spiffyhud.elements.compass.degrees.text.outline": "Gradzahlen umranden: %s",
