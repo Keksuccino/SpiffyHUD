@@ -9,6 +9,7 @@
     "client.MixinAnchorPointOverlay",
     "client.MixinChatComponent",
     "client.MixinChatScreen",
+    "client.MixinCustomizationOverlay",
     "client.MixinCustomizationOverlayUI",
     "client.MixinEditorElementSettings",
     "client.MixinGLX",
