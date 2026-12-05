@@ -12,6 +12,7 @@
     "client.MixinBossHealthOverlay",
     "client.MixinChatComponent",
     "client.MixinChatScreen",
+    "client.MixinCustomizationOverlay",
     "client.MixinCustomizationOverlayUI",
     "client.MixinEditorElementSettings",
     "client.MixinGameRenderer",
