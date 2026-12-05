@@ -98,8 +98,16 @@ public class PlayerHeartHealthBarEditorElement extends AbstractEditorElement<Pla
                 .setIcon(ContextMenu.IconFactory.getIcon("image"))
                 .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.player_heart_health_bar.textures.desc")));
 
+        ContextMenu blinkingTexturesMenu = new ContextMenu();
+        this.rightClickMenu.addSubMenuEntry("blinking_heart_textures",
+                        Component.translatable("spiffyhud.elements.player_heart_health_bar.blinking_textures"),
+                        blinkingTexturesMenu)
+                .setStackable(true)
+                .setIcon(ContextMenu.IconFactory.getIcon("image"))
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.player_heart_health_bar.blinking_textures.desc")));
+
         for (PlayerHeartHealthBarElement.HeartTextureKind kind : PlayerHeartHealthBarElement.HeartTextureKind.values()) {
-            this.addImageResourceChooserContextMenuEntryTo(texturesMenu,
+            this.addImageResourceChooserContextMenuEntryTo(kind.isBlinking() ? blinkingTexturesMenu : texturesMenu,
                             "texture_" + kind.name().toLowerCase(),
                             PlayerHeartHealthBarEditorElement.class,
                             null,
