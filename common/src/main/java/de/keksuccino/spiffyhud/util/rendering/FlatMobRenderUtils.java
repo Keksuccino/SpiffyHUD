@@ -7,7 +7,6 @@ import de.keksuccino.fancymenu.util.rendering.gui.GuiGraphics;
 import de.keksuccino.fancymenu.util.rendering.gui.QuaternionUtils;
 import de.keksuccino.spiffyhud.util.VectorUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
@@ -90,7 +89,6 @@ public class FlatMobRenderUtils {
         graphics.pose().translate(offset.x, offset.y, offset.z);
         graphics.pose().mulPose(QuaternionUtils.toMojangQuaternion(modelRotation));
         Lighting.setupForEntityInInventory();
-        var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
         var lightTexture = Minecraft.getInstance().gameRenderer.lightTexture();
         int previousLightTexture = RenderSystem.getShaderTexture(2);
         lightTexture.turnOnLightLayer(); // ensure the lightmap is bound when rendering inside GUI
@@ -98,11 +96,7 @@ public class FlatMobRenderUtils {
         Vector3f frontLight = new Vector3f(0.0F, 0.0F, 1.0F).normalize();
         com.mojang.math.Vector3f convertedFrontLight = VectorUtils.toMojangVector3f(frontLight);
         RenderSystem.setShaderLights(convertedFrontLight, convertedFrontLight);
-        dispatcher.setRenderShadow(false);
-        // Use the same fullbright lightmap value that InventoryScreen relies on.
-        RenderSystem.runAsFancy(() -> dispatcher.render(mob, 0.0, 0.0, 0.0, 0.0F, 1.0F, graphics.pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT));
-        graphics.flush();
-        dispatcher.setRenderShadow(true);
+        GuiEntityRenderer.renderEntityAtCurrentPose(graphics, mob);
         // restore previous light texture binding to avoid leaking state into other GUI renders
         if (previousLightTexture == 0) {
             lightTexture.turnOffLightLayer();
