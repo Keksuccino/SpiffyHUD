@@ -8,11 +8,12 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
 
 /**
- * Draws the terrain of the minimap as textured quads that cover exactly the map area of the frame art.
+ * Draws the terrain and the custom background of the minimap as textured quads that cover exactly the map area of the frame art.
  * This is the only part of the minimap that needs its own geometry, which works differently in every Minecraft version.
  */
 final class MinimapMapDrawer {
@@ -30,6 +31,26 @@ final class MinimapMapDrawer {
         // The GUI batches some of its drawing, which has to happen first, or it would end up on top of the terrain
         graphics.flush();
         RenderSystem.setShaderTexture(0, texture.getId());
+        drawQuads(graphics, quads, color);
+    }
+
+    /**
+     * Draws quads with a texture, like the custom map background, which gets cut to the shape of the map this way.
+     *
+     * @param quads Quads in the format of {@link MinimapFrameArt#buildBackgroundQuads(float, float)}.
+     * @param color The tint of the texture as ARGB color.
+     */
+    static void drawTexture(@NotNull GuiGraphics graphics, @NotNull ResourceLocation location, float @NotNull [] quads, int x, int y, int width, int height, int color) {
+        if ((quads.length == 0) || ((color >>> 24) == 0)) return;
+        graphics.flush();
+        RenderSystem.setShaderTexture(0, location);
+        drawQuads(graphics, quads, color);
+    }
+
+    /**
+     * Draws the quads with the texture that is set as shader texture 0.
+     */
+    private static void drawQuads(@NotNull GuiGraphics graphics, float @NotNull [] quads, int color) {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.enableBlend();
         Matrix4f matrix = graphics.pose().last().pose();
