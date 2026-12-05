@@ -126,6 +126,8 @@
   "spiffyhud.elements.compass.death_pointer.texture.desc": "死亡地点ポインターのマーカーをカスタム画像に置き換えます。空のままにすると、色付きのバーが使われます。",
   "spiffyhud.elements.compass.death_pointer.y_offset": "死亡地点ポインターのYオフセット",
   "spiffyhud.elements.compass.death_pointer.y_offset.desc": "死亡地点ポインターのニードルを上下に動かします。プレースホルダーを使ってアニメーションさせることもできます。",
+  "spiffyhud.elements.compass.degree_offset": "角度オフセット",
+  "spiffyhud.elements.compass.degree_offset.desc": "コンパスをこの角度だけ回して、中央に今向いている方向とは別の方向を表示します。マイナスの値では左側、プラスの値では右側にあるものが表示されます。プレースホルダーも使えます。\n\n「視野角」と組み合わせると、大きな中央パーツと小さめの左右パーツのように、いくつかのパーツでできたコンパスを作れます。ニードルは常に実際に向いている方向を指すので、その方向が表示範囲の外に出ると非表示になります。",
   "spiffyhud.elements.compass.degrees.text.color": "角度数値の色 [HEX]",
   "spiffyhud.elements.compass.degrees.text.enabled": "角度数値を表示: %s",
   "spiffyhud.elements.compass.degrees.text.outline": "角度数値を縁取り: %s",

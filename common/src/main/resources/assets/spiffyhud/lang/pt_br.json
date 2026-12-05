@@ -126,6 +126,8 @@
   "spiffyhud.elements.compass.death_pointer.texture.desc": "Substitui o marcador do ponteiro de morte por uma imagem customizada. Deixe vazio para usar a barra colorida.",
   "spiffyhud.elements.compass.death_pointer.y_offset": "Deslocamento Y do Ponteiro de Morte",
   "spiffyhud.elements.compass.death_pointer.y_offset.desc": "Move o ponteiro de morte para cima ou para baixo. Placeholders são permitidos para animações.",
+  "spiffyhud.elements.compass.degree_offset": "Deslocamento de Graus",
+  "spiffyhud.elements.compass.degree_offset.desc": "Gira a bússola por essa quantidade de graus, para que o centro dela mostre uma direção diferente daquela para onde você está olhando. Valores negativos mostram o que está à sua esquerda, valores positivos o que está à sua direita. Placeholders são permitidos.\n\nCombine com a opção \"Campo de Visão\" para montar uma bússola com várias partes, como uma parte grande no centro com partes menores nas laterais. O ponteiro sempre marca a direção para onde você está realmente olhando, então ele some quando essa direção sai da área visível.",
   "spiffyhud.elements.compass.degrees.text.color": "Cor dos Números de Graus [HEX]",
   "spiffyhud.elements.compass.degrees.text.enabled": "Mostrar Números de Graus: %s",
   "spiffyhud.elements.compass.degrees.text.outline": "Contornar Números de Graus: %s",

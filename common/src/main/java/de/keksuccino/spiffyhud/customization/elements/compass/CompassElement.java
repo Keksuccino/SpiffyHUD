@@ -69,8 +69,11 @@ public class CompassElement extends AbstractElement {
     private static final float MARKER_LABEL_NEEDLE_GAP = 5.0F;
     private static final float MIN_FIELD_OF_VIEW = 10.0F;
     private static final float MAX_FIELD_OF_VIEW = 360.0F;
+    private static final float MIN_DEGREE_OFFSET = -360.0F;
+    private static final float MAX_DEGREE_OFFSET = 360.0F;
 
     public static final String DEFAULT_FIELD_OF_VIEW_STRING = "360";
+    public static final String DEFAULT_DEGREE_OFFSET_STRING = "0";
     public static final String DEFAULT_BACKGROUND_COLOR_STRING = "#B0101010";
     public static final String DEFAULT_BAR_COLOR_STRING = "#C0FFFFFF";
     public static final String DEFAULT_CARDINAL_TICK_COLOR_STRING = "#FFFFFFFF";
@@ -91,8 +94,10 @@ public class CompassElement extends AbstractElement {
     private static final double DEFAULT_HOSTILE_DOT_RANGE = Double.parseDouble(DEFAULT_HOSTILE_DOT_RANGE_STRING);
     private static final double DEFAULT_PASSIVE_DOT_RANGE = Double.parseDouble(DEFAULT_PASSIVE_DOT_RANGE_STRING);
     private static final float DEFAULT_FIELD_OF_VIEW = Float.parseFloat(DEFAULT_FIELD_OF_VIEW_STRING);
+    private static final float DEFAULT_DEGREE_OFFSET = Float.parseFloat(DEFAULT_DEGREE_OFFSET_STRING);
 
     @NotNull public String fieldOfView = DEFAULT_FIELD_OF_VIEW_STRING;
+    @NotNull public String degreeOffset = DEFAULT_DEGREE_OFFSET_STRING;
     @NotNull public String backgroundColor = DEFAULT_BACKGROUND_COLOR_STRING;
     @NotNull public String barColor = DEFAULT_BAR_COLOR_STRING;
     @Nullable public ResourceSupplier<ITexture> barTexture;
@@ -228,7 +233,7 @@ public class CompassElement extends AbstractElement {
 
         wrapDepthTestLocked(false, () -> {
             if (this.needleEnabled) {
-                this.drawNeedle(graphics, layout, colors);
+                this.drawNeedle(graphics, layout, colors, reading);
             }
             if (!resolvedMarkers.isEmpty()) {
                 this.drawMarkerDots(graphics, layout, resolvedMarkers);
@@ -633,10 +638,15 @@ public class CompassElement extends AbstractElement {
         return FlatMobRenderUtils.renderFlatMob(graphics, bounds.left(), bounds.top(), bounds.size(), mob, this.opacity);
     }
 
-    private void drawNeedle(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull ResolvedColors colors) {
+    private void drawNeedle(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull ResolvedColors colors, @NotNull CompassReading reading) {
+        // The needle marks the direction the player is facing, which is only the center of the compass when it has no degree offset
+        float facingRelative = reading.facingRelativeDegrees();
+        if (!this.isWithinFieldOfView(layout, facingRelative)) {
+            return;
+        }
         int needleWidth = Math.max(1, Mth.floor(layout.width() * 0.01F));
         int half = Math.max(0, needleWidth / 2);
-        int centerX = layout.x() + layout.width() / 2;
+        int centerX = Mth.floor(this.computeScreenX(layout, facingRelative));
         float offset = this.resolveNeedleYOffset();
         float centerY = layout.y() + layout.height() / 2.0F + offset;
         if (this.drawNeedleTexture(graphics, layout, centerX, centerY, this.needleTexture, true, false)) {
@@ -897,6 +907,10 @@ public class CompassElement extends AbstractElement {
         return this.resolveClampedFloat(this.fieldOfView, DEFAULT_FIELD_OF_VIEW, MIN_FIELD_OF_VIEW, MAX_FIELD_OF_VIEW);
     }
 
+    private float resolveDegreeOffset() {
+        return CompassProjection.wrapDegreeOffset(this.resolveClampedFloat(this.degreeOffset, DEFAULT_DEGREE_OFFSET, MIN_DEGREE_OFFSET, MAX_DEGREE_OFFSET));
+    }
+
     private float resolveHostileDotScale() {
         return this.resolveDotScale(this.hostileDotScale);
     }
@@ -1058,18 +1072,19 @@ public class CompassElement extends AbstractElement {
     }
 
     private CompassReading collectReading(float partialTick) {
+        float degreeOffset = this.resolveDegreeOffset();
         if (this.isEditor()) {
             float simulated = (float) ((System.currentTimeMillis() % 12000L) / 12000.0D * 360.0D);
-            return new CompassReading(simulated);
+            return CompassReading.of(simulated, degreeOffset);
         }
         Player player = MC.player;
         if (player == null) {
             float fallback = (float) ((System.currentTimeMillis() % 8000L) / 8000.0D * 360.0D);
-            return new CompassReading(fallback);
+            return CompassReading.of(fallback, degreeOffset);
         }
         float yaw = player.getViewYRot(partialTick);
         float heading = normalizeYawToHeading(yaw);
-        return new CompassReading(heading);
+        return CompassReading.of(heading, degreeOffset);
     }
 
     private float normalizeYawToHeading(float yaw) {
@@ -1349,7 +1364,16 @@ public class CompassElement extends AbstractElement {
                                   int deathNeedleColor, int hostileDotColor, int passiveDotColor) {
     }
 
-    private record CompassReading(float headingDegrees) {
+    /**
+     * @param headingDegrees The direction shown at the center of the compass, which is the heading of the player turned by the degree offset.
+     * @param facingRelativeDegrees The direction the player is facing, relative to the center of the compass.
+     */
+    private record CompassReading(float headingDegrees, float facingRelativeDegrees) {
+
+        private static CompassReading of(float playerHeadingDegrees, float degreeOffset) {
+            return new CompassReading(CompassProjection.offsetHeading(playerHeadingDegrees, degreeOffset), -degreeOffset);
+        }
+
     }
 
     private record DeathPointerData(float signedDegrees, float distanceMeters) {
