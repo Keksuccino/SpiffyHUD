@@ -29,7 +29,7 @@ side="BOTH"
 modId="fancymenu"
 mandatory=true
 ordering="NONE"
-versionRange="[3.9.0,)"
+versionRange="[${fancymenu_version},)"
 side="BOTH"
 
 [[dependencies.${mod_id}]]

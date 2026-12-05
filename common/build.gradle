@@ -37,7 +37,11 @@ dependencies {
     //Test to fix weird behaviour with Gson
     compileOnly 'com.google.code.gson:gson:2.8.9'
     compileOnly 'org.joml:joml:1.10.8'
-	modCompileOnly "flatdir:fancymenu:3.9.0"
+    modCompileOnly "maven.modrinth:fancymenu:${fancymenu_version}-${minecraft_version}-fabric"
+    // Remapping only, common code must not use Fabric API. Loom remaps the mods of all modules into one shared cache, and FancyMenu
+    // implements Fabric API interfaces. Without Fabric API in this module's remap batch, Loom can't map the methods FancyMenu inherits
+    // from them, and the Fabric client then crashes with an AbstractMethodError in FancyMenu's resource reload listener.
+    modLocalRuntime "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
 }
 
 loom {
