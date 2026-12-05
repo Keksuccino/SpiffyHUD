@@ -126,6 +126,8 @@
   "spiffyhud.elements.compass.death_pointer.texture.desc": "Reemplaza el marcador del indicador de muerte con una imagen personalizada. Déjalo vacío para usar la barra de color.",
   "spiffyhud.elements.compass.death_pointer.y_offset": "Desplazamiento Y del Indicador de Muerte",
   "spiffyhud.elements.compass.death_pointer.y_offset.desc": "Mueve la aguja del indicador de muerte hacia arriba o hacia abajo. Se permiten placeholders para animaciones.",
+  "spiffyhud.elements.compass.degree_offset": "Desplazamiento de Grados",
+  "spiffyhud.elements.compass.degree_offset.desc": "Gira la brújula esta cantidad de grados, para que su centro muestre una dirección distinta a la que estás mirando. Los valores negativos muestran lo que tienes a tu izquierda y los positivos lo que tienes a tu derecha. Se permiten placeholders.\n\nCombínalo con la opción \"Campo de Visión\" para armar una brújula de varias partes, por ejemplo una parte grande en el centro con partes más pequeñas a los lados. La aguja siempre marca la dirección a la que realmente estás mirando, así que se oculta cuando esa dirección queda fuera del área visible.",
   "spiffyhud.elements.compass.degrees.text.color": "Color de Números de Grados [HEX]",
   "spiffyhud.elements.compass.degrees.text.enabled": "Mostrar Números de Grados: %s",
   "spiffyhud.elements.compass.degrees.text.outline": "Contorno en Números de Grados: %s",
