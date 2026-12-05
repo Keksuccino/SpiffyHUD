@@ -3,6 +3,7 @@ package de.keksuccino.spiffyhud.customization.placeholders;
 import de.keksuccino.fancymenu.customization.placeholder.DeserializedPlaceholderString;
 import de.keksuccino.fancymenu.customization.placeholder.Placeholder;
 import de.keksuccino.fancymenu.util.LocalizationUtils;
+import de.keksuccino.fancymenu.util.SerializationHelper;
 import de.keksuccino.spiffyhud.mixin.mixins.common.client.IMixinHud;
 import de.keksuccino.spiffyhud.util.ComponentUtils;
 import net.minecraft.client.Minecraft;
@@ -10,6 +11,7 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 public class ActionBarMessagePlaceholder extends Placeholder {
@@ -22,14 +24,15 @@ public class ActionBarMessagePlaceholder extends Placeholder {
     public String getReplacementFor(DeserializedPlaceholderString dps) {
         Component message = ((IMixinHud)Minecraft.getInstance().gui.hud).get_overlayMessageString_Spiffy();
         if (message != null) {
-            return ComponentUtils.toJson(message);
+            boolean asJson = SerializationHelper.INSTANCE.deserializeBoolean(false, dps.values.get("as_json"));
+            return ComponentUtils.toJsonOrLegacyText(message, asJson);
         }
         return "";
     }
 
     @Override
     public @Nullable List<String> getValueNames() {
-        return null;
+        return List.of("as_json");
     }
 
     @Override
@@ -49,7 +52,9 @@ public class ActionBarMessagePlaceholder extends Placeholder {
 
     @Override
     public @NotNull DeserializedPlaceholderString getDefaultPlaceholderString() {
-        return new DeserializedPlaceholderString(this.getIdentifier(), null, "");
+        LinkedHashMap<String, String> values = new LinkedHashMap<>();
+        values.put("as_json", "false");
+        return new DeserializedPlaceholderString(this.getIdentifier(), values, "");
     }
 
 }

@@ -29,6 +29,7 @@ public class SlotItemDisplayNamePlaceholder extends Placeholder {
     public String getReplacementFor(DeserializedPlaceholderString dps) {
         String slot = dps.values.get("slot");
         boolean ignoreSpectator = SerializationHelper.INSTANCE.deserializeBoolean(false, dps.values.get("ignore_spectator"));
+        boolean asJson = SerializationHelper.INSTANCE.deserializeBoolean(false, dps.values.get("as_json"));
         if ((slot != null) && MathUtils.isInteger(slot) && (Minecraft.getInstance().player != null)) {
             int slotInt = Integer.parseInt(slot);
             ItemStack stack = Minecraft.getInstance().player.getInventory().getItem(slotInt);
@@ -38,11 +39,11 @@ public class SlotItemDisplayNamePlaceholder extends Placeholder {
                 if (menu != null) {
                     SpectatorMenuItem spectatorMenuItem = menu.getSelectedItem();
                     MutableComponent mutableComponent = (MutableComponent) ((spectatorMenuItem == SpectatorMenu.EMPTY_SLOT) ? menu.getSelectedCategory().getPrompt() : spectatorMenuItem.getName());
-                    return ComponentUtils.toJson(mutableComponent);
+                    return ComponentUtils.toJsonOrLegacyText(mutableComponent, asJson);
                 }
             } else if (!stack.isEmpty()) {
                 MutableComponent mutableComponent = Component.empty().append(stack.getHoverName()).withStyle(stack.getRarity().color());
-                return ComponentUtils.toJson(mutableComponent);
+                return ComponentUtils.toJsonOrLegacyText(mutableComponent, asJson);
             }
         }
         return "";
@@ -50,7 +51,7 @@ public class SlotItemDisplayNamePlaceholder extends Placeholder {
 
     @Override
     public @Nullable List<String> getValueNames() {
-        return List.of("slot", "ignore_spectator");
+        return List.of("slot", "ignore_spectator", "as_json");
     }
 
     @Override
@@ -73,6 +74,7 @@ public class SlotItemDisplayNamePlaceholder extends Placeholder {
         LinkedHashMap<String, String> values = new LinkedHashMap<>();
         values.put("slot", "slot_number");
         values.put("ignore_spectator", "false");
+        values.put("as_json", "false");
         return new DeserializedPlaceholderString(this.getIdentifier(), values, "");
     }
 
