@@ -24,8 +24,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.Iterator;
 import java.util.Map;
 
 public class PlayerHeartHealthBarElement extends AbstractElement {
@@ -36,8 +34,9 @@ public class PlayerHeartHealthBarElement extends AbstractElement {
     private static final float MIN_SCALE = 0.2F;
     private static final float MAX_SCALE = 70.0F;
     private static final int BASE_HEART_PIXEL_SIZE = 8;
-    private static final long BLINK_DURATION_MS = 650L;
     private static final long EDITOR_PREVIEW_INTERVAL_MS = 10_000L;
+    private static final long EDITOR_PREVIEW_BLINK_INTERVAL_MS = 3_000L;
+    private static final float EDITOR_PREVIEW_BLINK_LOST_HEALTH = 4.0F;
     private static final HeartVisualStyle[] EDITOR_PREVIEW_STYLES = HeartVisualStyle.values();
 
     private final Minecraft minecraft = Minecraft.getInstance();
@@ -55,9 +54,9 @@ public class PlayerHeartHealthBarElement extends AbstractElement {
 
     private final EnumMap<HeartTextureKind, ResourceSupplier<ITexture>> customTextures = new EnumMap<>(HeartTextureKind.class);
 
-    private float lastRecordedHealth = -1.0F;
+    private final PlayerHeartBlinkTracker blinkTracker = new PlayerHeartBlinkTracker();
     private int cachedTickCount = 0;
-    private final Map<Integer, BlinkState> activeBlinkSlots = new HashMap<>();
+    private long lastEditorBlinkPreviewCycle = -1L;
 
     public PlayerHeartHealthBarElement(@NotNull ElementBuilder<?, ?> builder) {
         super(builder);
@@ -76,7 +75,7 @@ public class PlayerHeartHealthBarElement extends AbstractElement {
         this.baseWidth = Math.max(1, metrics.bodyWidth);
         this.baseHeight = Math.max(1, metrics.bodyHeight);
 
-        this.updateBlinkState(data.currentHealth, data.baseHeartSlots);
+        this.updateBlinkState(data);
 
         if (!this.shouldRender()) {
             return;
@@ -121,33 +120,14 @@ public class PlayerHeartHealthBarElement extends AbstractElement {
                 if (absorptionValue <= 0.0F) continue;
                 textureKind = (absorptionValue >= 2.0F) ? HeartTextureKind.ABSORPTION_FULL : HeartTextureKind.ABSORPTION_HALF;
             } else {
-                textureKind = this.resolveBaseTexture(logicalIndex, data, now);
+                textureKind = this.blinkTracker.resolveBaseTexture(logicalIndex, data.currentHealth, data.visualStyle, now);
             }
 
-            float appliedShake = ((shakeStrengthBase > 0.0F) && (textureKind != HeartTextureKind.EMPTY)) ? shakeStrengthBase : 0.0F;
+            float appliedShake = ((shakeStrengthBase > 0.0F) && !textureKind.isEmptyHeart()) ? shakeStrengthBase : 0.0F;
             this.renderSingleHeart(graphics, metrics, placement, logicalIndex, textureKind, appliedShake, scale);
         }
 
         pose.popPose();
-    }
-
-    private HeartTextureKind resolveBaseTexture(int logicalIndex, @NotNull PlayerData data, long now) {
-        BlinkState blink = this.activeBlinkSlots.get(logicalIndex);
-        if (blink != null) {
-            if (now < blink.endTimeMs) {
-                HeartTextureKind previous = this.textureFromFill(blink.previousFill, data.visualStyle);
-                if (previous == HeartTextureKind.EMPTY) {
-                    previous = data.visualStyle.halfTexture;
-                }
-                return ((now / 120L) % 2L == 0L) ? previous : HeartTextureKind.EMPTY;
-            } else {
-                this.activeBlinkSlots.remove(logicalIndex);
-            }
-        }
-        float displayedHealth = data.currentHealth;
-        float heartLowerBound = logicalIndex * 2.0F;
-        float fillValue = displayedHealth - heartLowerBound;
-        return this.textureFromFill(fillValue, data.visualStyle);
     }
 
     private void renderSingleHeart(@NotNull GuiGraphics graphics, @NotNull RenderMetrics metrics, @NotNull SlotPlacement placement,
@@ -161,7 +141,7 @@ public class PlayerHeartHealthBarElement extends AbstractElement {
 
         float offsetX = 0.0F;
         float offsetY = 0.0F;
-        if ((shakeStrengthBase > 0.0F) && (textureKind != HeartTextureKind.EMPTY)) {
+        if ((shakeStrengthBase > 0.0F) && !textureKind.isEmptyHeart()) {
             float[] offsets = this.computeShakeOffset(logicalIndex, shakeStrengthBase);
             offsetX = offsets[0];
             offsetY = offsets[1];
@@ -183,20 +163,33 @@ public class PlayerHeartHealthBarElement extends AbstractElement {
     }
 
     private void drawHeartTexture(@NotNull GuiGraphics graphics, @NotNull HeartTextureKind kind, int size) {
-        ResourceSupplier<ITexture> supplier = this.customTextures.get(kind);
-        if (supplier != null) {
-            try {
-                ITexture texture = supplier.get();
-                if ((texture != null) && texture.isReady() && (texture.getResourceLocation() != null)) {
-                    RenderSystem.enableBlend();
-                    graphics.blit(texture.getResourceLocation(), 0, 0, 0.0F, 0.0F, size, size, size, size);
-                    return;
-                }
-            } catch (Exception ex) {
-                LOGGER.error("[SpiffyHUD] Failed to draw heart texture {}", kind.name(), ex);
-            }
+        if (this.drawCustomTexture(graphics, kind, size)) {
+            return;
+        }
+        // Blinking hearts without a texture of their own use the texture of their normal variant
+        HeartTextureKind normalVariant = kind.getNormalVariant();
+        if ((normalVariant != null) && this.drawCustomTexture(graphics, normalVariant, size)) {
+            return;
         }
         graphics.fill(0, 0, size, size, this.applyOpacity(kind.defaultColor));
+    }
+
+    private boolean drawCustomTexture(@NotNull GuiGraphics graphics, @NotNull HeartTextureKind kind, int size) {
+        ResourceSupplier<ITexture> supplier = this.customTextures.get(kind);
+        if (supplier == null) {
+            return false;
+        }
+        try {
+            ITexture texture = supplier.get();
+            if ((texture != null) && texture.isReady() && (texture.getResourceLocation() != null)) {
+                RenderSystem.enableBlend();
+                graphics.blit(texture.getResourceLocation(), 0, 0, 0.0F, 0.0F, size, size, size, size);
+                return true;
+            }
+        } catch (Exception ex) {
+            LOGGER.error("[SpiffyHUD] Failed to draw heart texture {}", kind.name(), ex);
+        }
+        return false;
     }
 
     private int applyOpacity(int argb) {
@@ -228,27 +221,17 @@ public class PlayerHeartHealthBarElement extends AbstractElement {
         );
     }
 
-    private void updateBlinkState(float currentHealth, int baseHeartSlots) {
+    private void updateBlinkState(@NotNull PlayerData data) {
         long now = System.currentTimeMillis();
-        this.cleanupExpiredBlinks(now);
-
-        if (!this.blinkOnLoss || baseHeartSlots <= 0) {
-            this.activeBlinkSlots.clear();
-            this.lastRecordedHealth = currentHealth;
-            return;
+        this.blinkTracker.update(data.currentHealth, data.baseHeartSlots, this.blinkOnLoss, now);
+        if (isEditor() && this.blinkOnLoss) {
+            // The editor preview never loses health, so it fakes a loss every few seconds to show how the hearts blink
+            long previewCycle = now / EDITOR_PREVIEW_BLINK_INTERVAL_MS;
+            if (previewCycle != this.lastEditorBlinkPreviewCycle) {
+                this.lastEditorBlinkPreviewCycle = previewCycle;
+                this.blinkTracker.registerLoss(data.currentHealth + EDITOR_PREVIEW_BLINK_LOST_HEALTH, data.currentHealth, data.baseHeartSlots, now);
+            }
         }
-
-        if (this.lastRecordedHealth < 0.0F) {
-            this.lastRecordedHealth = currentHealth;
-            return;
-        }
-
-        if (currentHealth < this.lastRecordedHealth - 0.01F) {
-            this.registerBlinkSlots(this.lastRecordedHealth, currentHealth, baseHeartSlots, now);
-        } else if (currentHealth > this.lastRecordedHealth + 0.01F) {
-            this.activeBlinkSlots.clear();
-        }
-        this.lastRecordedHealth = currentHealth;
     }
 
     private boolean shouldShake(float currentHealth) {
@@ -321,40 +304,6 @@ public class PlayerHeartHealthBarElement extends AbstractElement {
         return DEFAULT_SCALE;
     }
 
-    private HeartTextureKind textureFromFill(float fillValue, @NotNull HeartVisualStyle style) {
-        if (fillValue >= 2.0F) return style.fullTexture;
-        if (fillValue > 0.0F) return style.halfTexture;
-        return HeartTextureKind.EMPTY;
-    }
-
-    private void registerBlinkSlots(float previousHealth, float currentHealth, int baseHeartSlots, long now) {
-        for (int slot = 0; slot < baseHeartSlots; slot++) {
-            float prevFill = this.fillForSlot(previousHealth, slot);
-            float newFill = this.fillForSlot(currentHealth, slot);
-            if (prevFill > newFill + 0.01F && prevFill > 0.0F) {
-                this.activeBlinkSlots.put(slot, new BlinkState(prevFill, now + BLINK_DURATION_MS));
-            }
-        }
-    }
-
-    private float fillForSlot(float value, int slot) {
-        float heartLowerBound = slot * 2.0F;
-        return Mth.clamp(value - heartLowerBound, 0.0F, 2.0F);
-    }
-
-    private void cleanupExpiredBlinks(long now) {
-        Iterator<Map.Entry<Integer, BlinkState>> iterator = this.activeBlinkSlots.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<Integer, BlinkState> entry = iterator.next();
-            if (now >= entry.getValue().endTimeMs) {
-                iterator.remove();
-            }
-        }
-    }
-
-    private record BlinkState(float previousFill, long endTimeMs) {
-    }
-
     private record RenderMetrics(int heartsPerRow, int baseHeartSize, int totalSlots, int bodyWidth, int bodyHeight,
                                  int rows, int horizontalGap, int verticalGap) {
     }
@@ -422,19 +371,33 @@ public class PlayerHeartHealthBarElement extends AbstractElement {
         }
     }
 
-    private enum HeartVisualStyle {
-        NORMAL(HeartTextureKind.HALF, HeartTextureKind.FULL),
-        WITHER(HeartTextureKind.WITHER_HALF, HeartTextureKind.WITHER_FULL),
-        POISON(HeartTextureKind.POISON_HALF, HeartTextureKind.POISON_FULL),
-        FROZEN(HeartTextureKind.FROZEN_HALF, HeartTextureKind.FROZEN_FULL),
-        BURNING(HeartTextureKind.BURNING_HALF, HeartTextureKind.BURNING_FULL);
+    enum HeartVisualStyle {
+        NORMAL(HeartTextureKind.HALF, HeartTextureKind.FULL, HeartTextureKind.HALF_BLINKING, HeartTextureKind.FULL_BLINKING),
+        WITHER(HeartTextureKind.WITHER_HALF, HeartTextureKind.WITHER_FULL, HeartTextureKind.WITHER_HALF_BLINKING, HeartTextureKind.WITHER_FULL_BLINKING),
+        POISON(HeartTextureKind.POISON_HALF, HeartTextureKind.POISON_FULL, HeartTextureKind.POISON_HALF_BLINKING, HeartTextureKind.POISON_FULL_BLINKING),
+        FROZEN(HeartTextureKind.FROZEN_HALF, HeartTextureKind.FROZEN_FULL, HeartTextureKind.FROZEN_HALF_BLINKING, HeartTextureKind.FROZEN_FULL_BLINKING),
+        BURNING(HeartTextureKind.BURNING_HALF, HeartTextureKind.BURNING_FULL, HeartTextureKind.BURNING_HALF_BLINKING, HeartTextureKind.BURNING_FULL_BLINKING);
 
         private final HeartTextureKind halfTexture;
         private final HeartTextureKind fullTexture;
+        private final HeartTextureKind halfBlinkingTexture;
+        private final HeartTextureKind fullBlinkingTexture;
 
-        HeartVisualStyle(HeartTextureKind halfTexture, HeartTextureKind fullTexture) {
+        HeartVisualStyle(HeartTextureKind halfTexture, HeartTextureKind fullTexture, HeartTextureKind halfBlinkingTexture, HeartTextureKind fullBlinkingTexture) {
             this.halfTexture = halfTexture;
             this.fullTexture = fullTexture;
+            this.halfBlinkingTexture = halfBlinkingTexture;
+            this.fullBlinkingTexture = fullBlinkingTexture;
+        }
+
+        /**
+         * @param fill The health of the heart, from 0 (empty) to 2 (full).
+         */
+        @NotNull
+        HeartTextureKind getTexture(float fill, boolean blinking) {
+            if (fill >= 2.0F) return blinking ? this.fullBlinkingTexture : this.fullTexture;
+            if (fill > 0.0F) return blinking ? this.halfBlinkingTexture : this.halfTexture;
+            return blinking ? HeartTextureKind.EMPTY_BLINKING : HeartTextureKind.EMPTY;
         }
     }
 
@@ -451,18 +414,58 @@ public class PlayerHeartHealthBarElement extends AbstractElement {
         FROZEN_HALF("frozen_half", 0xFF9EE7FF),
         FROZEN_FULL("frozen_full", 0xFF59C6FF),
         BURNING_HALF("burning_half", 0xFFFFB774),
-        BURNING_FULL("burning_full", 0xFFFF7A00);
+        BURNING_FULL("burning_full", 0xFFFF7A00),
+        EMPTY_BLINKING("empty_blinking", EMPTY),
+        HALF_BLINKING("half_blinking", HALF),
+        FULL_BLINKING("full_blinking", FULL),
+        WITHER_HALF_BLINKING("wither_half_blinking", WITHER_HALF),
+        WITHER_FULL_BLINKING("wither_full_blinking", WITHER_FULL),
+        POISON_HALF_BLINKING("poison_half_blinking", POISON_HALF),
+        POISON_FULL_BLINKING("poison_full_blinking", POISON_FULL),
+        FROZEN_HALF_BLINKING("frozen_half_blinking", FROZEN_HALF),
+        FROZEN_FULL_BLINKING("frozen_full_blinking", FROZEN_FULL),
+        BURNING_HALF_BLINKING("burning_half_blinking", BURNING_HALF),
+        BURNING_FULL_BLINKING("burning_full_blinking", BURNING_FULL);
 
         private final String translationKeySuffix;
         private final int defaultColor;
+        @Nullable
+        private final HeartTextureKind normalVariant;
 
         HeartTextureKind(String translationKeySuffix, int defaultColor) {
             this.translationKeySuffix = translationKeySuffix;
             this.defaultColor = defaultColor;
+            this.normalVariant = null;
+        }
+
+        /**
+         * Creates the blinking variant of a normal heart texture. It uses the texture and color of the normal variant
+         * when it has no texture of its own.
+         */
+        HeartTextureKind(String translationKeySuffix, @NotNull HeartTextureKind normalVariant) {
+            this.translationKeySuffix = translationKeySuffix;
+            this.defaultColor = normalVariant.defaultColor;
+            this.normalVariant = normalVariant;
         }
 
         public String getTranslationKey() {
             return "spiffyhud.elements.player_heart_health_bar.texture." + this.translationKeySuffix;
+        }
+
+        public boolean isBlinking() {
+            return this.normalVariant != null;
+        }
+
+        /**
+         * @return The normal variant of a blinking heart texture, or {@code null} if this is a normal heart texture.
+         */
+        @Nullable
+        public HeartTextureKind getNormalVariant() {
+            return this.normalVariant;
+        }
+
+        public boolean isEmptyHeart() {
+            return (this == EMPTY) || (this == EMPTY_BLINKING);
         }
     }
 
