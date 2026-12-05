@@ -1,3 +1,51 @@
+
+CHANGELOG | SPIFFYHUD v3.2.0
+
+- Added the Minimap element (#57)
+  - Live map of the terrain around the player, as a rectangle or a circle
+  - Can turn with the player or keep north up, with a zoom setting
+  - Shows hostile mobs, passive mobs and other players as dots
+  - World markers and your last death point stay visible at the edge of the map when they are far away
+  - Direction badges on the frame (all four directions, north only, or hidden)
+  - Design presets Vanilla, Modern Pixel and Cozy Pixel, with fully customizable colors
+  - Custom textures for the frame, player arrow, mob, player and death point icons, direction badges, north badge and map background
+  - Shows the waypoints of Xaero's Minimap (#66)
+  - Shows demo terrain in the layout editor
+- Added lots of new settings to the Compass element
+  - Field of View setting to only show part of the compass, like the directions in front of you (#72)
+  - Degree Offset setting to turn the compass, so you can build compasses out of multiple elements (#73)
+  - Curvature setting that bends the compass scale like a curved drum
+  - Design Preset setting with Vanilla, Modern Pixel, Cozy Pixel and Simple (the original look)
+  - Style settings for stacked or single row layout, tick lines, shadows, pixel-perfect text, distance label plates, needle styles, frame colors and north letter color
+- The Compass element now shows the waypoints of Xaero's Minimap, with symbols and distance labels (#66)
+- New compasses now start at the size of the hotbar and use the Vanilla design, while old compasses keep their look
+- Added blinking heart textures to the Player Heart Health Bar, so lost hearts now blink like in vanilla (#74)
+- Improved the Japanese translation
+- Fixed menu bar dropdowns closing right away while a HUD layout runs "Update Screen" from a Ticker (#35)
+- Fixed servers spamming errors about unknown SpiffyHUD packets (#61)
+- Fixed HUD elements moving with the chat when mods like Raised move it (#75)
+- Fixed the Slot Item Display Name and Action Bar Message placeholders showing raw JSON in Text elements. They now return normal text unless their new 'as_json' value is set to 'true' (#70)
+- Fixed Simple Voice Chat HUD icons and other mods' HUD disappearing when the hotbar is hidden on Forge (#67)
+- Fixed item durability bars and cooldown overlays getting covered by the item when using mods like ImmediatelyFast on MC 1.21.1 and older (#45)
+- Fixed armor rendering behind the body in small Player Mirrors on MC 1.21.1 and older (#69)
+- Fixed invisible stack counts in the Vanilla-Like Hotbar on MC 1.21.11 and 26.1.2 (#68)
+- Fixed the Subtitle element being invisible in the layout editor on MC 1.21.11 and 26.1.2
+- Fixed a crash when opening the layout editor with a Compass that shows mob heads on MC 26.2 and 26.3
+- Fixed the Degree Numbers Color setting of the Compass element doing nothing
+
+%changelog:metadata:start%
+"version":"3.2.0";
+"update_title":"";
+"update_release_date_timestamp":"";
+"update_release_date_string_ddmmyyyy":"05-12-2026";
+"update_supported_mod_loaders":"fabric,forge,neoforge";
+"update_supported_minecraft_versions":"1.19.2,1.20.1,1.21.1,1.21.11,26.1.1,26.1.2,26.3";
+%changelog:metadata:end%
+%changelog:end%
+
+
+
+
 CHANGELOG | SPIFFYHUD v3.1.4
 
 - Ported the mod to Minecraft 26.3
