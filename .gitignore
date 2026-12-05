@@ -2,6 +2,7 @@
 /.idea/
 /build/
 /run_client/
+/run_client_*/
 /run_server/
 /neoforge/runs/
 /fabric/run_client/
