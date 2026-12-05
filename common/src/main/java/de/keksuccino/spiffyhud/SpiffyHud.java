@@ -8,6 +8,7 @@ import de.keksuccino.spiffyhud.customization.actions.Actions;
 import de.keksuccino.spiffyhud.customization.actions.marker.MarkerEditorScreen;
 import de.keksuccino.spiffyhud.customization.actions.marker.MarkerRemovalScreen;
 import de.keksuccino.spiffyhud.customization.elements.Elements;
+import de.keksuccino.spiffyhud.customization.elements.minimap.MinimapTerrainCache;
 import de.keksuccino.spiffyhud.customization.elements.playernbthelper.PlayerNbtPathHelpScreen;
 import de.keksuccino.spiffyhud.customization.elements.slot.SlotIdHelpScreen;
 import de.keksuccino.spiffyhud.customization.placeholders.Placeholders;
@@ -50,6 +51,7 @@ public class SpiffyHud {
 		if (Services.PLATFORM.isOnClient()) {
 
 			EventHandler.INSTANCE.registerListenersOf(new SpiffyEvents());
+			EventHandler.INSTANCE.registerListenersOf(MinimapTerrainCache.INSTANCE);
 
 			//Register universal identifier for Drippy screen
 			UniversalScreenIdentifierRegistry.register("spiffy_overlay", SpiffyOverlayScreen.class.getName());
