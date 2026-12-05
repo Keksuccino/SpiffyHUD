@@ -3,22 +3,27 @@ package de.keksuccino.spiffyhud.customization.elements.compass;
 /**
  * Maps angles relative to the compass heading to horizontal screen positions.<br>
  * The field of view is the angle span shown across the full width of the compass, centered on the heading.
- * Everything that sits further away from the heading than half the field of view is outside the compass.
+ * Everything that sits further away from the heading than half the field of view is outside the compass.<br>
+ * The curvature (0 to 1) bends the scale like a drum seen from the front: angles near the heading get more room,
+ * angles near the edges get squeezed together. At 0 the scale is even.
  */
-record CompassProjection(float x, float width, float fieldOfView) {
+record CompassProjection(float x, float width, float fieldOfView, float curvature) {
 
     /**
-     * Converts an angle span to the pixel distance it covers on the compass.
+     * How far the drum turns away from the viewer at its edges, at full curvature.
+     * At 90 degrees the edges would get squeezed infinitely, so full curvature stops a bit before that.
      */
-    float degreesToPixels(float degrees) {
-        return degrees / this.fieldOfView * this.width;
+    private static final double MAX_BEND_RADIANS = Math.toRadians(80.0D);
+
+    boolean isCurved() {
+        return this.curvature > 0.0F;
     }
 
     /**
-     * The pixel distance of one full turn. Content of the compass repeats after this distance.
+     * Converts an angle span to the pixel distance it covers on a compass without curvature.
      */
-    float fullTurnWidth() {
-        return this.width * 360.0F / this.fieldOfView;
+    float degreesToPixels(float degrees) {
+        return degrees / this.fieldOfView * this.width;
     }
 
     boolean isVisible(float relativeDegrees) {
@@ -26,7 +31,7 @@ record CompassProjection(float x, float width, float fieldOfView) {
     }
 
     float screenXUnbounded(float relativeDegrees) {
-        return this.x + ((relativeDegrees / this.fieldOfView) + 0.5F) * this.width;
+        return this.x + ((this.flatten(relativeDegrees) / this.fieldOfView) + 0.5F) * this.width;
     }
 
     /**
@@ -40,16 +45,45 @@ record CompassProjection(float x, float width, float fieldOfView) {
     }
 
     /**
-     * Moves a screen position by whole turns, so it lands in the turn that is centered on the middle of the compass.
+     * The angle relative to the heading that sits at the given screen position. Reverses {@link #screenXUnbounded(float)}.
      */
-    float wrapScreenX(float screenX) {
-        float turnWidth = this.fullTurnWidth();
-        float turnStart = this.x + (this.width / 2.0F) - (turnWidth / 2.0F);
-        float offset = (screenX - turnStart) % turnWidth;
-        if (offset < 0.0F) {
-            offset += turnWidth;
+    float relativeDegreesAt(float screenX) {
+        return this.unflatten((((screenX - this.x) / this.width) - 0.5F) * this.fieldOfView);
+    }
+
+    /**
+     * Moves a screen position by whole turns, so it lands in the turn that is centered on the middle of the compass,
+     * and then by the given number of extra turns (positive to the right, negative to the left).
+     * Works on angles instead of pixels, because with curvature a turn doesn't cover the same pixel distance everywhere.
+     */
+    float wrapScreenX(float screenX, int extraTurns) {
+        return this.screenXUnbounded(wrapDegrees(this.relativeDegreesAt(screenX)) + (extraTurns * 360.0F));
+    }
+
+    /**
+     * Converts an angle relative to the heading to the angle that sits at the same position on a compass without curvature.
+     * Angles outside the field of view stay as they are. The edges of the field of view stay in place too,
+     * so positions stay continuous and keep their order across the edges.
+     */
+    float flatten(float relativeDegrees) {
+        float halfFieldOfView = this.fieldOfView / 2.0F;
+        if (!this.isCurved() || (Math.abs(relativeDegrees) >= halfFieldOfView)) {
+            return relativeDegrees;
         }
-        return turnStart + offset;
+        double bend = this.curvature * MAX_BEND_RADIANS;
+        return (float) (halfFieldOfView * Math.sin((relativeDegrees / halfFieldOfView) * bend) / Math.sin(bend));
+    }
+
+    /**
+     * Reverses {@link #flatten(float)}.
+     */
+    float unflatten(float flatDegrees) {
+        float halfFieldOfView = this.fieldOfView / 2.0F;
+        if (!this.isCurved() || (Math.abs(flatDegrees) >= halfFieldOfView)) {
+            return flatDegrees;
+        }
+        double bend = this.curvature * MAX_BEND_RADIANS;
+        return (float) (halfFieldOfView * Math.asin((flatDegrees / halfFieldOfView) * Math.sin(bend)) / bend);
     }
 
     /**
@@ -62,10 +96,10 @@ record CompassProjection(float x, float width, float fieldOfView) {
     }
 
     /**
-     * Wraps a degree offset to the range from -180 (inclusive) to 180 (exclusive), so offsets of more than half a turn work too.
+     * Wraps an angle to the range from -180 (inclusive) to 180 (exclusive), like Minecraft's Mth.wrapDegrees.
      */
-    static float wrapDegreeOffset(float degreeOffset) {
-        float wrapped = degreeOffset % 360.0F;
+    static float wrapDegrees(float degrees) {
+        float wrapped = degrees % 360.0F;
         if (wrapped >= 180.0F) {
             wrapped -= 360.0F;
         } else if (wrapped < -180.0F) {

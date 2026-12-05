@@ -109,6 +109,8 @@
   "spiffyhud.elements.compass.cardinal.ticks.texture.desc": "Remplace les longs repères derrière les lettres cardinales par une image qui s'adapte à la hauteur de la boussole tout en conservant son ratio. La texture reste centrée sur chaque repère cardinal.",
   "spiffyhud.elements.compass.cardinal.ticks.y_offset": "Décalage Y des repères cardinaux",
   "spiffyhud.elements.compass.cardinal.ticks.y_offset.desc": "Décale les longs repères qui s'alignent avec N/E/S/O. Accepte les placeholders pour que tu puisses animer toute la piste cardinale.",
+  "spiffyhud.elements.compass.curvature": "Courbure",
+  "spiffyhud.elements.compass.curvature.desc": "Courbe l'échelle de la boussole comme un tambour vu de face : les directions proches du centre ont plus de place, celles près des bords sont resserrées. 0 garde une échelle régulière, 100 la courbe au maximum. Les numéros de degrés qui se chevaucheraient près des bords sont masqués. Accepte des valeurs de 0 à 100 et les placeholders.",
   "spiffyhud.elements.compass.death_pointer.color": "Couleur du pointeur de mort [HEX]",
   "spiffyhud.elements.compass.death_pointer.color.desc": "Contrôle la couleur de surbrillance de la ligne indiquant le dernier lieu de mort. Accepte les codes HEX et les placeholders.",
   "spiffyhud.elements.compass.death_pointer.enabled": "Afficher le pointeur de mort : %s",
