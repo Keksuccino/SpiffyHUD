@@ -126,6 +126,11 @@ subprojects {
         // The UIElement flag keeps the JVM out of the Dock if something starts the macOS UI some other way.
         systemProperty "java.awt.headless", "true"
         systemProperty "apple.awt.UIElement", "true"
+        // Minecraft's logging config writes logs/latest.log into the working directory as soon as a test loads Minecraft's logging,
+        // so tests run in the build folder, to keep the module folders clean.
+        def testRunDir = it.project.layout.buildDirectory.dir("test-run").get().asFile
+        workingDir = testRunDir
+        doFirst { testRunDir.mkdirs() }
     }
 
     processResources {
