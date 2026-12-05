@@ -67,9 +67,3 @@ JAVA_HOME=$(/usr/libexec/java_home -v 25) sh offscreen_client.sh neoforge
 - The game still keeps track of the mouse being grabbed or released, only the real cursor stays untouched.
   Never call window or cursor functions of GLFW from test code (showing, raising or focusing the window, moving the cursor).
 - There is no window to close, so test code has to call `Minecraft#stop()` when it's done. If a run hangs, stop its Gradle process.
-- With FancyMenu 3.9.5, which this workspace builds against, the game process doesn't end after `Minecraft#stop()`, because FancyMenu
-  keeps threads running that hold the JVM open (its `ServerCache` thread and scheduled executors). On Fabric, Minecraft's client shutdown
-  watchdog ends the process 15 seconds later with a crash report ("Client shutdown from post-main") and exit code 248, so the Gradle task
-  fails although the run worked. On NeoForge, the watchdog itself fails with a `NoClassDefFoundError`, so the process keeps running.
-  Read the result from the `[CHECK]` lines of the log, and stop the game's java process when a run hangs after `Stopping!`.
-  The script then restores the configs as usual.
