@@ -11,7 +11,9 @@
     "client.MixinChatScreen",
     "client.MixinCustomizationOverlayUI",
     "client.MixinEditorElementSettings",
+    "client.MixinGLX",
     "client.MixinGuiGraphics",
+    "client.MixinInputConstants",
     "client.MixinLayout",
     "client.MixinLayoutEditorUI",
     "client.MixinMinecraft",
@@ -20,6 +22,7 @@
     "client.MixinScreenCustomizationLayer",
     "client.MixinSpectatorGui",
     "client.MixinVanillaWidgetEditorElement",
+    "client.MixinWindow",
     "client.MixinRenderSystem"
   ],
   "mixins": [
