@@ -109,6 +109,8 @@
   "spiffyhud.elements.compass.cardinal.ticks.texture.desc": "Substitui as linhas de marcação longas atrás das letras cardeais por uma imagem que escala com a altura da bússola, mantendo a proporção. A textura permanece centralizada em cada marcação cardeal.",
   "spiffyhud.elements.compass.cardinal.ticks.y_offset": "Deslocamento Y das Linhas de Marcação Cardeais",
   "spiffyhud.elements.compass.cardinal.ticks.y_offset.desc": "Desloca as linhas de marcação longas que se alinham com N/L/S/O. Aceita placeholders pra você poder animar toda a faixa cardeal.",
+  "spiffyhud.elements.compass.curvature": "Curvatura",
+  "spiffyhud.elements.compass.curvature.desc": "Curva a escala da bússola como um tambor visto de frente: as direções perto do centro ganham mais espaço e as das bordas ficam mais apertadas. 0 mantém a escala uniforme e 100 curva ao máximo. Números de graus que se sobreporiam perto das bordas são ocultados. Aceita valores de 0 a 100 e placeholders.",
   "spiffyhud.elements.compass.death_pointer.color": "Cor do Ponteiro de Morte [HEX]",
   "spiffyhud.elements.compass.death_pointer.color.desc": "Controla a cor de destaque para a linha indicadora da última morte. Aceita códigos HEX e placeholders.",
   "spiffyhud.elements.compass.death_pointer.enabled": "Mostrar Ponteiro de Morte: %s",

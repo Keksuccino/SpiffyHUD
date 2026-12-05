@@ -109,6 +109,8 @@
   "spiffyhud.elements.compass.cardinal.ticks.texture.desc": "Reemplaza las líneas de marca largas detrás de las letras cardinales con una imagen que se escala a la altura de la brújula manteniendo la proporción. La textura permanece centrada en cada marca cardinal.",
   "spiffyhud.elements.compass.cardinal.ticks.y_offset": "Desplazamiento Y de Líneas de Marcas Cardinales",
   "spiffyhud.elements.compass.cardinal.ticks.y_offset.desc": "Desplaza las líneas de marca largas que se alinean con N/E/S/O. Acepta placeholders para que puedas animar toda la pista cardinal.",
+  "spiffyhud.elements.compass.curvature": "Curvatura",
+  "spiffyhud.elements.compass.curvature.desc": "Curva la escala de la brújula como un tambor visto de frente: las direcciones cerca del centro tienen más espacio y las de los bordes quedan más juntas. 0 deja la escala pareja y 100 la curva al máximo. Los números de grados que se encimarían cerca de los bordes se ocultan. Acepta valores de 0 a 100 y placeholders.",
   "spiffyhud.elements.compass.death_pointer.color": "Color del Indicador de Muerte [HEX]",
   "spiffyhud.elements.compass.death_pointer.color.desc": "Controla el color de resaltado para la línea indicadora de la última muerte. Acepta códigos HEX y placeholders.",
   "spiffyhud.elements.compass.death_pointer.enabled": "Mostrar Indicador de Muerte: %s",
