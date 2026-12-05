@@ -185,7 +185,12 @@ public class FlatMobRenderUtils {
         return copy;
     }
 
-    private static int nextRenderEntityId() {
+    /**
+     * Returns a unique negative ID for entities that only exist for rendering and never join a level.<br>
+     * Such entities need an ID before they get compared or used as map keys, because {@link net.minecraft.world.entity.Entity#equals(Object)}
+     * and {@link net.minecraft.world.entity.Entity#hashCode()} use it and throw an exception for entities without one.
+     */
+    public static int nextRenderEntityId() {
         int id = RENDER_ENTITY_IDS.getAndDecrement();
         if (id == 0) {
             id = RENDER_ENTITY_IDS.getAndDecrement();
