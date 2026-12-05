@@ -70,9 +70,16 @@ public class CompassElement extends AbstractElement {
     private static final float MAX_FIELD_OF_VIEW = 360.0F;
     private static final float MIN_DEGREE_OFFSET = -360.0F;
     private static final float MAX_DEGREE_OFFSET = 360.0F;
+    private static final float MIN_CURVATURE = 0.0F;
+    private static final float MAX_CURVATURE = 100.0F;
+    private static final int CURVED_BAR_SLICE_WIDTH = 6;
+    private static final int MAX_CURVED_BAR_SLICES = 128;
+    private static final float DEGREE_NUMBER_STEP = 30.0F;
+    private static final float DEGREE_NUMBER_MIN_GAP = 2.0F;
 
     public static final String DEFAULT_FIELD_OF_VIEW_STRING = "360";
     public static final String DEFAULT_DEGREE_OFFSET_STRING = "0";
+    public static final String DEFAULT_CURVATURE_STRING = "0";
     public static final String DEFAULT_BACKGROUND_COLOR_STRING = "#B0101010";
     public static final String DEFAULT_BAR_COLOR_STRING = "#C0FFFFFF";
     public static final String DEFAULT_CARDINAL_TICK_COLOR_STRING = "#FFFFFFFF";
@@ -94,9 +101,11 @@ public class CompassElement extends AbstractElement {
     private static final double DEFAULT_PASSIVE_DOT_RANGE = Double.parseDouble(DEFAULT_PASSIVE_DOT_RANGE_STRING);
     private static final float DEFAULT_FIELD_OF_VIEW = Float.parseFloat(DEFAULT_FIELD_OF_VIEW_STRING);
     private static final float DEFAULT_DEGREE_OFFSET = Float.parseFloat(DEFAULT_DEGREE_OFFSET_STRING);
+    private static final float DEFAULT_CURVATURE = Float.parseFloat(DEFAULT_CURVATURE_STRING);
 
     @NotNull public String fieldOfView = DEFAULT_FIELD_OF_VIEW_STRING;
     @NotNull public String degreeOffset = DEFAULT_DEGREE_OFFSET_STRING;
+    @NotNull public String curvature = DEFAULT_CURVATURE_STRING;
     @NotNull public String backgroundColor = DEFAULT_BACKGROUND_COLOR_STRING;
     @NotNull public String barColor = DEFAULT_BAR_COLOR_STRING;
     @Nullable public ResourceSupplier<ITexture> barTexture;
@@ -281,14 +290,58 @@ public class CompassElement extends AbstractElement {
         int drawY = layout.barTop() + (layout.barHeight() - destHeight) / 2;
         graphics.enableScissor(layout.x(), layout.barTop(), layout.x() + width, layout.barTop() + barHeight);
         try {
-            for (float drawX = startX; drawX < maxX; drawX += destWidth) {
-                int drawXi = Mth.floor(drawX);
-                this.blitBarTextureTile(graphics, handle, drawXi, drawY, destWidth, destHeight);
+            if (layout.projection().isCurved()) {
+                this.drawCurvedBarTexture(graphics, layout, handle, offset, drawY, destWidth, destHeight);
+            } else {
+                for (float drawX = startX; drawX < maxX; drawX += destWidth) {
+                    int drawXi = Mth.floor(drawX);
+                    this.blitBarTextureTile(graphics, handle, drawXi, drawY, destWidth, destHeight);
+                }
             }
         } finally {
             graphics.disableScissor();
         }
         return true;
+    }
+
+    /**
+     * Without curvature, the bar texture is a flat strip that slides along the bar.
+     * With curvature, every part of the bar shows the part of that strip that belongs to its direction,
+     * so the texture gets squeezed toward the edges like the grade lines.
+     * For that the bar gets split into narrow slices, and each slice stretches its part of the strip evenly,
+     * which follows the curve closely enough to look smooth.
+     */
+    private void drawCurvedBarTexture(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull TextureHandle handle, float stripOffset, int drawY, int destWidth, int destHeight) {
+        CompassProjection projection = layout.projection();
+        int left = layout.x();
+        int width = Math.max(1, layout.width());
+        float halfFieldOfView = projection.fieldOfView() / 2.0F;
+        int sliceCount = Mth.clamp(width / CURVED_BAR_SLICE_WIDTH, 1, MAX_CURVED_BAR_SLICES);
+        int sliceLeft = left;
+        float stripLeft = stripOffset;
+        for (int slice = 1; slice <= sliceCount; slice++) {
+            int sliceRight = left + ((width * slice) / sliceCount);
+            float stripRight = stripOffset + projection.degreesToPixels(projection.relativeDegreesAt(sliceRight) + halfFieldOfView);
+            if ((sliceRight > sliceLeft) && (stripRight > stripLeft)) {
+                float scale = (sliceRight - sliceLeft) / (stripRight - stripLeft);
+                // Enable the scissor before transforming the pose, so the scissor stays in screen space
+                graphics.enableScissor(sliceLeft, layout.barTop(), sliceRight, layout.barTop() + layout.barHeight());
+                var pose = graphics.pose();
+                pose.pushMatrix();
+                pose.translate(sliceLeft - (stripLeft * scale), 0.0F);
+                pose.scale(scale, 1.0F);
+                try {
+                    for (int tile = Mth.floor(stripLeft / destWidth); (tile * destWidth) < stripRight; tile++) {
+                        this.blitBarTextureTile(graphics, handle, tile * destWidth, drawY, destWidth, destHeight);
+                    }
+                } finally {
+                    pose.popMatrix();
+                    graphics.disableScissor();
+                }
+            }
+            sliceLeft = sliceRight;
+            stripLeft = stripRight;
+        }
     }
 
     private void blitBarTextureTile(@NotNull GuiGraphics graphics, @NotNull TextureHandle handle, int drawX, int drawY, int destWidth, int destHeight) {
@@ -387,22 +440,42 @@ public class CompassElement extends AbstractElement {
 
     private void drawDegreeNumbers(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull ResolvedColors colors, @NotNull CompassReading reading) {
         float offset = this.resolveDegreeTextYOffset();
-        for (int degrees = -150; degrees <= 150; degrees += 30) {
-            if (degrees == 0) {
-                continue;
-            }
-            int absolute = toAbsoluteDegrees(degrees);
-            if ((absolute % 90) == 0) {
-                continue;
-            }
-            float relative = this.relativeToHeading(absolute, reading.headingDegrees());
-            if (!this.isWithinFieldOfView(layout, relative)) {
-                continue;
-            }
-            String label = Integer.toString(absolute);
-            float centerX = this.computeScreenX(layout, relative);
-            this.drawScaledCenteredString(graphics, label, centerX, layout.degreeNumberCenterY() + offset, layout.degreeNumberScale(), colors.degreeNumberTextColor(), this.degreeOutlineEnabled);
+        float heading = reading.headingDegrees();
+        // Numbers sit on every multiple of 30 degrees. Each side gets drawn from the center outward,
+        // so when numbers overlap near the edges, the ones closer to the center stay.
+        float firstRightRelative = Mth.positiveModulo(-heading, DEGREE_NUMBER_STEP);
+        float rightEdge = Float.NEGATIVE_INFINITY;
+        for (float relative = firstRightRelative; relative < 180.0F; relative += DEGREE_NUMBER_STEP) {
+            rightEdge = this.drawDegreeNumber(graphics, layout, colors, heading, relative, offset, rightEdge, false);
         }
+        float leftEdge = Float.POSITIVE_INFINITY;
+        for (float relative = firstRightRelative - DEGREE_NUMBER_STEP; relative >= -180.0F; relative -= DEGREE_NUMBER_STEP) {
+            leftEdge = this.drawDegreeNumber(graphics, layout, colors, heading, relative, offset, leftEdge, true);
+        }
+    }
+
+    /**
+     * Draws the degree number at the given angle, unless it's a cardinal direction or out of view.
+     * With curvature, it also skips numbers that would overlap the number drawn before them on the same side,
+     * because curvature squeezes the numbers together toward the edges.
+     * @return The outer edge of the drawn number, or the given previous edge if nothing got drawn.
+     */
+    private float drawDegreeNumber(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull ResolvedColors colors, float headingDegrees, float relativeDegrees, float offsetY, float previousEdge, boolean leftSide) {
+        int absolute = Math.round(normalizeUnsignedDegrees(headingDegrees + relativeDegrees)) % 360;
+        if (((absolute % 90) == 0) || !this.isWithinFieldOfView(layout, relativeDegrees)) {
+            return previousEdge;
+        }
+        String label = Integer.toString(absolute);
+        float centerX = this.computeScreenX(layout, relativeDegrees);
+        float halfWidth = (MC.font.width(label) * layout.degreeNumberScale()) / 2.0F;
+        if (layout.projection().isCurved()) {
+            boolean overlaps = leftSide ? ((centerX + halfWidth + DEGREE_NUMBER_MIN_GAP) > previousEdge) : ((centerX - halfWidth - DEGREE_NUMBER_MIN_GAP) < previousEdge);
+            if (overlaps) {
+                return previousEdge;
+            }
+        }
+        this.drawScaledCenteredString(graphics, label, centerX, layout.degreeNumberCenterY() + offsetY, layout.degreeNumberScale(), colors.degreeNumberTextColor(), this.degreeOutlineEnabled);
+        return leftSide ? (centerX - halfWidth) : (centerX + halfWidth);
     }
 
     private void drawMobDots(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull ResolvedColors colors, @NotNull MobDots dots) {
@@ -652,7 +725,7 @@ public class CompassElement extends AbstractElement {
         if (label.isEmpty()) {
             return;
         }
-        float normalizedCenterX = layout.projection().wrapScreenX(needleCenterX);
+        float normalizedCenterX = layout.projection().wrapScreenX(needleCenterX, 0);
         float drawX = normalizedCenterX + this.resolveDeathPointerLabelXOffset();
         int minX = layout.x();
         int maxX = layout.x() + layout.width();
@@ -671,11 +744,10 @@ public class CompassElement extends AbstractElement {
             return false;
         }
         if (wrapAcross) {
-            float normalizedCenter = layout.projection().wrapScreenX(centerX);
-            float turnWidth = layout.projection().fullTurnWidth();
-            this.drawNeedleTextureInstance(graphics, layout, normalizedCenter - turnWidth, centerY, handle, clampCenter);
-            this.drawNeedleTextureInstance(graphics, layout, normalizedCenter, centerY, handle, clampCenter);
-            this.drawNeedleTextureInstance(graphics, layout, normalizedCenter + turnWidth, centerY, handle, clampCenter);
+            // Also draws the same direction one turn to the left and right, so a full-circle compass shows it on both edges while it crosses one
+            for (int extraTurns = -1; extraTurns <= 1; extraTurns++) {
+                this.drawNeedleTextureInstance(graphics, layout, layout.projection().wrapScreenX(centerX, extraTurns), centerY, handle, clampCenter);
+            }
         } else {
             this.drawNeedleTextureInstance(graphics, layout, centerX, centerY, handle, clampCenter);
         }
@@ -849,7 +921,14 @@ public class CompassElement extends AbstractElement {
     }
 
     private float resolveDegreeOffset() {
-        return CompassProjection.wrapDegreeOffset(this.resolveClampedFloat(this.degreeOffset, DEFAULT_DEGREE_OFFSET, MIN_DEGREE_OFFSET, MAX_DEGREE_OFFSET));
+        return CompassProjection.wrapDegrees(this.resolveClampedFloat(this.degreeOffset, DEFAULT_DEGREE_OFFSET, MIN_DEGREE_OFFSET, MAX_DEGREE_OFFSET));
+    }
+
+    /**
+     * The curvature as a fraction from 0 to 1. The setting itself goes from 0 to 100.
+     */
+    private float resolveCurvature() {
+        return this.resolveClampedFloat(this.curvature, DEFAULT_CURVATURE, MIN_CURVATURE, MAX_CURVATURE) / MAX_CURVATURE;
     }
 
     private float resolveHostileDotScale() {
@@ -1291,7 +1370,7 @@ public class CompassElement extends AbstractElement {
         float numberHalfHeight = font.lineHeight * numberScale / 2.0F;
         float cardinalCenterY = Mth.clamp(y + height * 0.28F, y + cardinalHalfHeight, y + height - cardinalHalfHeight);
         float numberCenterY = Mth.clamp(y + height * 0.78F, y + numberHalfHeight, y + height - numberHalfHeight);
-        CompassProjection projection = new CompassProjection(x, width, this.resolveFieldOfView());
+        CompassProjection projection = new CompassProjection(x, width, this.resolveFieldOfView(), this.resolveCurvature());
         return new CompassLayout(x, y, width, height, barTop, barHeight, barCenter, majorHalf, minorHalf, cardinalCenterY, numberCenterY, cardinalScale, numberScale, projection);
     }
 
@@ -1343,11 +1422,10 @@ public class CompassElement extends AbstractElement {
     private void drawDeathNeedleStrips(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, float centerX, int color, float offsetY) {
         int needleWidth = Math.max(1, Mth.floor(layout.width() * 0.006F));
         int half = Math.max(0, needleWidth / 2);
-        float normalizedCenter = layout.projection().wrapScreenX(centerX);
-        float turnWidth = layout.projection().fullTurnWidth();
-        this.drawNeedleStrip(graphics, layout, normalizedCenter - turnWidth, needleWidth, half, color, offsetY);
-        this.drawNeedleStrip(graphics, layout, normalizedCenter, needleWidth, half, color, offsetY);
-        this.drawNeedleStrip(graphics, layout, normalizedCenter + turnWidth, needleWidth, half, color, offsetY);
+        // Also draws the same direction one turn to the left and right, so a full-circle compass shows it on both edges while it crosses one
+        for (int extraTurns = -1; extraTurns <= 1; extraTurns++) {
+            this.drawNeedleStrip(graphics, layout, layout.projection().wrapScreenX(centerX, extraTurns), needleWidth, half, color, offsetY);
+        }
     }
 
     private void drawNeedleStrip(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, float centerX, int width, int halfWidth, int color, float offsetY) {
