@@ -141,6 +141,8 @@
   "spiffyhud.elements.compass.degrees.ticks.y_offset": "Décalage Y des repères de degrés",
   "spiffyhud.elements.compass.degrees.ticks.y_offset.desc": "Décale les repères de degrés verticalement. Supporte les placeholders.",
   "spiffyhud.elements.compass.desc": "Dessine une boussole horizontale de style RPG qui remplit les limites de l'élément.",
+  "spiffyhud.elements.compass.field_of_view": "Champ de vision",
+  "spiffyhud.elements.compass.field_of_view.desc": "Définit combien de degrés de la boussole sont visibles en même temps. 360 affiche le cercle complet, des valeurs plus petites comme 90 n'affichent que les directions devant toi. Accepte des valeurs de 10 à 360 et les placeholders.",
   "spiffyhud.elements.compass.hostile_dots": "Afficher les points des mobs hostiles : %s",
   "spiffyhud.elements.compass.hostile_dots.color": "Couleur des points de mobs hostiles [HEX]",
   "spiffyhud.elements.compass.hostile_dots.color.desc": "Définit la couleur de repli pour les points des mobs hostiles quand aucune texture n'est sélectionnée.",

@@ -66,7 +66,10 @@ public class CompassElement extends AbstractElement {
     private static final float MAX_TICK_OFFSET = 200.0F;
     private static final float MARKER_LABEL_DOT_GAP = 5.0F;
     private static final float MARKER_LABEL_NEEDLE_GAP = 5.0F;
+    private static final float MIN_FIELD_OF_VIEW = 10.0F;
+    private static final float MAX_FIELD_OF_VIEW = 360.0F;
 
+    public static final String DEFAULT_FIELD_OF_VIEW_STRING = "360";
     public static final String DEFAULT_BACKGROUND_COLOR_STRING = "#B0101010";
     public static final String DEFAULT_BAR_COLOR_STRING = "#C0FFFFFF";
     public static final String DEFAULT_CARDINAL_TICK_COLOR_STRING = "#FFFFFFFF";
@@ -86,7 +89,9 @@ public class CompassElement extends AbstractElement {
     public static final String DEFAULT_PASSIVE_DOT_RANGE_STRING = "200";
     private static final double DEFAULT_HOSTILE_DOT_RANGE = Double.parseDouble(DEFAULT_HOSTILE_DOT_RANGE_STRING);
     private static final double DEFAULT_PASSIVE_DOT_RANGE = Double.parseDouble(DEFAULT_PASSIVE_DOT_RANGE_STRING);
+    private static final float DEFAULT_FIELD_OF_VIEW = Float.parseFloat(DEFAULT_FIELD_OF_VIEW_STRING);
 
+    @NotNull public String fieldOfView = DEFAULT_FIELD_OF_VIEW_STRING;
     @NotNull public String backgroundColor = DEFAULT_BACKGROUND_COLOR_STRING;
     @NotNull public String barColor = DEFAULT_BAR_COLOR_STRING;
     @Nullable public ResourceSupplier<ITexture> barTexture;
@@ -184,18 +189,18 @@ public class CompassElement extends AbstractElement {
         int y = this.getAbsoluteY();
 
         CompassReading reading = this.collectReading(partial);
+        Font font = MC.font;
+        CompassLayout layout = this.computeLayout(font, x, y, width, height);
         DeathPointerData deathPointer = this.collectDeathPointer();
         MobDots mobDots = (this.cachedMobDots == null) ? MobDots.EMPTY : this.cachedMobDots;
         long now = System.currentTimeMillis();
         if ((this.cachedMobDots == null) || ((this.lastMobDotsCacheTime + MOB_DOTS_REFRESH_RATE_MS) < now)) {
             this.lastMobDotsCacheTime = now;
-            this.cachedMobDots = this.collectMobDots(reading);
+            this.cachedMobDots = this.collectMobDots(reading, layout);
             mobDots = this.cachedMobDots;
         }
-        List<ResolvedMarker> resolvedMarkers = this.collectMarkers(reading);
+        List<ResolvedMarker> resolvedMarkers = this.collectMarkers(reading, layout);
         ResolvedColors colors = this.resolveColors();
-        Font font = MC.font;
-        CompassLayout layout = this.computeLayout(font, x, y, width, height);
 
         wrapDepthTestLocked(false, () -> {
             if (this.backgroundEnabled) {
@@ -264,8 +269,7 @@ public class CompassElement extends AbstractElement {
         }
         int destHeight = Math.max(1, Math.min(barHeight, textureHeight));
         int destWidth = Math.max(1, handle.aspectRatio().getAspectRatioWidth(destHeight));
-        float normalizedHeading = Mth.positiveModulo(reading.headingDegrees(), 360.0F) / 360.0F;
-        float pixelShift = normalizedHeading * width;
+        float pixelShift = layout.projection().degreesToPixels(Mth.positiveModulo(reading.headingDegrees(), 360.0F));
         float offset = Mth.positiveModulo(pixelShift, destWidth);
         float startX = layout.x() - offset - destWidth;
         int maxX = layout.x() + width + destWidth;
@@ -300,6 +304,9 @@ public class CompassElement extends AbstractElement {
             int absolute = toAbsoluteDegrees(degrees);
             boolean majorCandidate = (absolute % 30) == 0;
             float relative = this.relativeToHeading(absolute, reading.headingDegrees());
+            if (!this.isWithinFieldOfView(layout, relative)) {
+                continue;
+            }
             if (majorCandidate) {
                 boolean cardinalTick = (absolute % 90) == 0;
                 if (cardinalTick) {
@@ -361,6 +368,9 @@ public class CompassElement extends AbstractElement {
 
     private void drawCardinal(@NotNull GuiGraphicsExtractor graphics, @NotNull CompassLayout layout, float absoluteDegrees, @NotNull String text, int color, @NotNull CompassReading reading, float offsetY) {
         float relative = this.relativeToHeading(absoluteDegrees, reading.headingDegrees());
+        if (!this.isWithinFieldOfView(layout, relative)) {
+            return;
+        }
         float centerX = this.computeScreenX(layout, relative);
         float centerY = layout.cardinalCenterY() + offsetY;
         ResourceSupplier<ITexture> texture = this.getCardinalTexture(text);
@@ -380,8 +390,11 @@ public class CompassElement extends AbstractElement {
             if ((absolute % 90) == 0) {
                 continue;
             }
-            String label = Integer.toString(absolute);
             float relative = this.relativeToHeading(absolute, reading.headingDegrees());
+            if (!this.isWithinFieldOfView(layout, relative)) {
+                continue;
+            }
+            String label = Integer.toString(absolute);
             float centerX = this.computeScreenX(layout, relative);
             this.drawScaledCenteredString(graphics, label, centerX, layout.degreeNumberCenterY() + offset, layout.degreeNumberScale(), colors.degreeNumberTextColor(), this.degreeOutlineEnabled);
         }
@@ -433,6 +446,9 @@ public class CompassElement extends AbstractElement {
     }
 
     private void drawMobDot(@NotNull GuiGraphicsExtractor graphics, @NotNull CompassLayout layout, @NotNull MobDotData data, float centerY, float radius, boolean drawHead, int color, @Nullable ResourceSupplier<ITexture> texture) {
+        if (!this.isWithinFieldOfView(layout, data.relativeDegrees())) {
+            return;
+        }
         float centerX = this.computeScreenX(layout, data.relativeDegrees());
         int size = Math.max(2, Mth.ceil(radius * 2.0F));
         DotBounds bounds = this.computeDotBounds(layout, centerX, centerY, radius, size);
@@ -601,7 +617,7 @@ public class CompassElement extends AbstractElement {
         float signedHeading = toSigned(reading.headingDegrees());
         float relative = pointer.signedDegrees() - signedHeading;
         relative = this.adjustDeathPointerRelative(relative);
-        float centerX = this.computeScreenXUnbounded(layout, relative);
+        float centerX = layout.projection().screenXUnbounded(relative);
         float offset = this.resolveDeathPointerYOffset();
         float centerY = layout.y() + layout.height() / 2.0F + offset;
         graphics.enableScissor(layout.x(), layout.y() - 200, layout.x() + layout.width(), layout.y() + layout.height() + 200);
@@ -613,7 +629,9 @@ public class CompassElement extends AbstractElement {
         } finally {
             graphics.disableScissor();
         }
-        this.drawDeathPointerLabel(graphics, layout, pointer, centerX, centerY, colors);
+        if (this.isWithinFieldOfView(layout, Mth.wrapDegrees(relative))) {
+            this.drawDeathPointerLabel(graphics, layout, pointer, centerX, centerY, colors);
+        }
     }
 
     private void drawDeathPointerLabel(@NotNull GuiGraphicsExtractor graphics, @NotNull CompassLayout layout, @NotNull DeathPointerData pointer, float needleCenterX, float needleCenterY, @NotNull ResolvedColors colors) {
@@ -624,7 +642,7 @@ public class CompassElement extends AbstractElement {
         if (label.isEmpty()) {
             return;
         }
-        float normalizedCenterX = this.normalizeCenterForWrap(layout, needleCenterX);
+        float normalizedCenterX = layout.projection().wrapScreenX(needleCenterX);
         float drawX = normalizedCenterX + this.resolveDeathPointerLabelXOffset();
         int minX = layout.x();
         int maxX = layout.x() + layout.width();
@@ -643,10 +661,11 @@ public class CompassElement extends AbstractElement {
             return false;
         }
         if (wrapAcross) {
-            float normalizedCenter = this.normalizeCenterForWrap(layout, centerX);
-            this.drawNeedleTextureInstance(graphics, layout, normalizedCenter - layout.width(), centerY, handle, clampCenter);
+            float normalizedCenter = layout.projection().wrapScreenX(centerX);
+            float turnWidth = layout.projection().fullTurnWidth();
+            this.drawNeedleTextureInstance(graphics, layout, normalizedCenter - turnWidth, centerY, handle, clampCenter);
             this.drawNeedleTextureInstance(graphics, layout, normalizedCenter, centerY, handle, clampCenter);
-            this.drawNeedleTextureInstance(graphics, layout, normalizedCenter + layout.width(), centerY, handle, clampCenter);
+            this.drawNeedleTextureInstance(graphics, layout, normalizedCenter + turnWidth, centerY, handle, clampCenter);
         } else {
             this.drawNeedleTextureInstance(graphics, layout, centerX, centerY, handle, clampCenter);
         }
@@ -739,15 +758,11 @@ public class CompassElement extends AbstractElement {
     }
 
     private float computeScreenX(@NotNull CompassLayout layout, float signedDegrees) {
-        float clamped = Mth.clamp(signedDegrees, -180.0F, 180.0F);
-        float normalized = (clamped / 360.0F) + 0.5F;
-        float px = layout.x() + normalized * layout.width();
-        return Mth.clamp(px, layout.x(), layout.x() + layout.width() - 1);
+        return layout.projection().screenX(signedDegrees);
     }
 
-    private float computeScreenXUnbounded(@NotNull CompassLayout layout, float signedDegrees) {
-        float normalized = (signedDegrees / 360.0F) + 0.5F;
-        return layout.x() + normalized * layout.width();
+    private boolean isWithinFieldOfView(@NotNull CompassLayout layout, float relativeDegrees) {
+        return layout.projection().isVisible(relativeDegrees);
     }
 
     private float computeBaseNumberScale(@NotNull CompassLayout layout) {
@@ -817,6 +832,10 @@ public class CompassElement extends AbstractElement {
             }
         }
         return fallback;
+    }
+
+    private float resolveFieldOfView() {
+        return this.resolveClampedFloat(this.fieldOfView, DEFAULT_FIELD_OF_VIEW, MIN_FIELD_OF_VIEW, MAX_FIELD_OF_VIEW);
     }
 
     private float resolveHostileDotScale() {
@@ -1035,7 +1054,7 @@ public class CompassElement extends AbstractElement {
     }
 
     @NotNull
-    private MobDots collectMobDots(@NotNull CompassReading reading) {
+    private MobDots collectMobDots(@NotNull CompassReading reading, @NotNull CompassLayout layout) {
         boolean hostilesEnabled = this.hostileDotsEnabled;
         boolean passiveEnabled = this.passiveDotsEnabled;
         if (!hostilesEnabled && !passiveEnabled) {
@@ -1069,12 +1088,12 @@ public class CompassElement extends AbstractElement {
                 if (!hostilesEnabled || hostileDots.size() >= MAX_MOB_DOTS_PER_TYPE) {
                     continue;
                 }
-                this.appendMobDot(hostileDots, mob, player, reading, hostileRange);
+                this.appendMobDot(hostileDots, mob, player, reading, layout, hostileRange);
             } else {
                 if (!passiveEnabled || passiveDots.size() >= MAX_MOB_DOTS_PER_TYPE) {
                     continue;
                 }
-                this.appendMobDot(passiveDots, mob, player, reading, passiveRange);
+                this.appendMobDot(passiveDots, mob, player, reading, layout, passiveRange);
             }
             if ((!hostilesEnabled || hostileDots.size() >= MAX_MOB_DOTS_PER_TYPE)
                     && (!passiveEnabled || passiveDots.size() >= MAX_MOB_DOTS_PER_TYPE)) {
@@ -1120,7 +1139,7 @@ public class CompassElement extends AbstractElement {
         return new MobDots(hostileOut, passiveOut);
     }
 
-    private List<ResolvedMarker> collectMarkers(@NotNull CompassReading reading) {
+    private List<ResolvedMarker> collectMarkers(@NotNull CompassReading reading, @NotNull CompassLayout layout) {
         if (!this.worldMarkersEnabled) {
             return Collections.emptyList();
         }
@@ -1136,6 +1155,9 @@ public class CompassElement extends AbstractElement {
         float heading = reading.headingDegrees();
         for (MarkerData marker : markers) {
             MarkerOrientation orientation = this.computeMarkerOrientation(player, marker, heading);
+            if (!this.isWithinFieldOfView(layout, orientation.relativeDegrees())) {
+                continue;
+            }
             ResourceSupplier<ITexture> dotTexture = SerializationHelper.INSTANCE.deserializeImageResourceSupplier(marker.getDotTexture());
             ResourceSupplier<ITexture> needleTexture = SerializationHelper.INSTANCE.deserializeImageResourceSupplier(marker.getNeedleTexture());
             int color = this.applyOpacity(this.parseColor(marker.getColor(), DEFAULT_NEEDLE_COLOR));
@@ -1178,7 +1200,7 @@ public class CompassElement extends AbstractElement {
         return created;
     }
 
-    private void appendMobDot(@NotNull List<MobDotData> dots, @NotNull Mob mob, @NotNull Player player, @NotNull CompassReading reading, double maxRange) {
+    private void appendMobDot(@NotNull List<MobDotData> dots, @NotNull Mob mob, @NotNull Player player, @NotNull CompassReading reading, @NotNull CompassLayout layout, double maxRange) {
         if (maxRange <= 0.0D) {
             return;
         }
@@ -1195,6 +1217,10 @@ public class CompassElement extends AbstractElement {
         float signed = (float) (Math.atan2(dx, -dz) * (180.0D / Math.PI));
         float absolute = normalizeUnsignedDegrees(signed);
         float relative = this.relativeToHeading(absolute, reading.headingDegrees());
+        // Mobs outside the field of view would only use up the dot limit without ever getting drawn
+        if (!this.isWithinFieldOfView(layout, relative)) {
+            return;
+        }
         float ratio = (float) Mth.clamp(distance / maxRange, 0.0D, 1.0D);
         dots.add(new MobDotData(relative, ratio, mob));
     }
@@ -1250,10 +1276,11 @@ public class CompassElement extends AbstractElement {
         float numberHalfHeight = font.lineHeight * numberScale / 2.0F;
         float cardinalCenterY = Mth.clamp(y + height * 0.28F, y + cardinalHalfHeight, y + height - cardinalHalfHeight);
         float numberCenterY = Mth.clamp(y + height * 0.78F, y + numberHalfHeight, y + height - numberHalfHeight);
-        return new CompassLayout(x, y, width, height, barTop, barHeight, barCenter, majorHalf, minorHalf, cardinalCenterY, numberCenterY, cardinalScale, numberScale);
+        CompassProjection projection = new CompassProjection(x, width, this.resolveFieldOfView());
+        return new CompassLayout(x, y, width, height, barTop, barHeight, barCenter, majorHalf, minorHalf, cardinalCenterY, numberCenterY, cardinalScale, numberScale, projection);
     }
 
-    private record CompassLayout(int x, int y, int width, int height, int barTop, int barHeight, int barCenterY, int majorTickHalfHeight, int minorTickHalfHeight, float cardinalCenterY, float degreeNumberCenterY, float cardinalScale, float degreeNumberScale) {
+    private record CompassLayout(int x, int y, int width, int height, int barTop, int barHeight, int barCenterY, int majorTickHalfHeight, int minorTickHalfHeight, float cardinalCenterY, float degreeNumberCenterY, float cardinalScale, float degreeNumberScale, @NotNull CompassProjection projection) {
     }
 
     private record ResolvedColors(int backgroundColor, int barColor, int cardinalTickColor, int degreeTickColor, int minorTickColor, int cardinalTextColor, int degreeNumberTextColor, int needleColor, int deathNeedleColor, int hostileDotColor, int passiveDotColor) {
@@ -1292,10 +1319,11 @@ public class CompassElement extends AbstractElement {
     private void drawDeathNeedleStrips(@NotNull GuiGraphicsExtractor graphics, @NotNull CompassLayout layout, float centerX, int color, float offsetY) {
         int needleWidth = Math.max(1, Mth.floor(layout.width() * 0.006F));
         int half = Math.max(0, needleWidth / 2);
-        float normalizedCenter = this.normalizeCenterForWrap(layout, centerX);
-        this.drawNeedleStrip(graphics, layout, normalizedCenter - layout.width(), needleWidth, half, color, offsetY);
+        float normalizedCenter = layout.projection().wrapScreenX(centerX);
+        float turnWidth = layout.projection().fullTurnWidth();
+        this.drawNeedleStrip(graphics, layout, normalizedCenter - turnWidth, needleWidth, half, color, offsetY);
         this.drawNeedleStrip(graphics, layout, normalizedCenter, needleWidth, half, color, offsetY);
-        this.drawNeedleStrip(graphics, layout, normalizedCenter + layout.width(), needleWidth, half, color, offsetY);
+        this.drawNeedleStrip(graphics, layout, normalizedCenter + turnWidth, needleWidth, half, color, offsetY);
     }
 
     private void drawNeedleStrip(@NotNull GuiGraphicsExtractor graphics, @NotNull CompassLayout layout, float centerX, int width, int halfWidth, int color, float offsetY) {
@@ -1320,19 +1348,6 @@ public class CompassElement extends AbstractElement {
         }
         this.lastDeathPointerRelative = adjusted;
         return adjusted;
-    }
-
-    private float normalizeCenterForWrap(@NotNull CompassLayout layout, float centerX) {
-        float width = Math.max(1, layout.width());
-        if (width <= 0) {
-            return layout.x();
-        }
-        float offset = centerX - layout.x();
-        float normalized = offset % width;
-        if (normalized < 0) {
-            normalized += width;
-        }
-        return layout.x() + normalized;
     }
 
 }

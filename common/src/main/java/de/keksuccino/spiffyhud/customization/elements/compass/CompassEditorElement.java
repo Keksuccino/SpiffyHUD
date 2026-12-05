@@ -26,6 +26,18 @@ public class CompassEditorElement extends AbstractEditorElement<CompassEditorEle
     public void init() {
         super.init();
 
+        this.addStringInputContextMenuEntryTo(this.rightClickMenu, "field_of_view",
+                        CompassEditorElement.class,
+                        consumes -> consumes.getElement().fieldOfView,
+                        (editorElement, value) -> editorElement.getElement().fieldOfView = (value == null || value.isBlank()) ? CompassElement.DEFAULT_FIELD_OF_VIEW_STRING : value,
+                        null, false, true,
+                        Component.translatable("spiffyhud.elements.compass.field_of_view"),
+                        true, CompassElement.DEFAULT_FIELD_OF_VIEW_STRING, null, null)
+                .setStackable(false)
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.field_of_view.desc")));
+
+        this.rightClickMenu.addSeparatorEntry("separator_after_field_of_view");
+
         this.addToggleContextMenuEntryTo(this.rightClickMenu, "background_enabled",
                         CompassEditorElement.class,
                         consumes -> consumes.getElement().backgroundEnabled,
