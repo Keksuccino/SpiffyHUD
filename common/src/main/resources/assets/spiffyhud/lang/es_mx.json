@@ -141,6 +141,8 @@
   "spiffyhud.elements.compass.degrees.ticks.y_offset": "Desplazamiento Y de Líneas de Marcas de Grados",
   "spiffyhud.elements.compass.degrees.ticks.y_offset.desc": "Desplaza las líneas de marcas de grados verticalmente. Admite placeholders.",
   "spiffyhud.elements.compass.desc": "Dibuja una brújula horizontal de estilo RPG que llena los límites del elemento.",
+  "spiffyhud.elements.compass.field_of_view": "Campo de Visión",
+  "spiffyhud.elements.compass.field_of_view.desc": "Define cuántos grados de la brújula se ven a la vez. 360 muestra el círculo completo y valores más pequeños como 90 solo muestran las direcciones que tienes enfrente. Acepta valores de 10 a 360 y placeholders.",
   "spiffyhud.elements.compass.hostile_dots": "Mostrar Puntos de Mobs Hostiles: %s",
   "spiffyhud.elements.compass.hostile_dots.color": "Color de Puntos de Mobs Hostiles [HEX]",
   "spiffyhud.elements.compass.hostile_dots.color.desc": "Define el color de respaldo para los puntos de mobs hostiles cuando no se selecciona una textura.",
