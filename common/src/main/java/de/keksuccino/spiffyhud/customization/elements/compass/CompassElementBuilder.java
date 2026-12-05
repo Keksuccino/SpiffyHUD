@@ -35,6 +35,7 @@ public class CompassElementBuilder extends ElementBuilder<CompassElement, Compas
     public CompassElement deserializeElement(@NotNull SerializedElement serialized) {
         CompassElement element = this.buildDefaultInstance();
 
+        element.fieldOfView = Objects.requireNonNullElse(serialized.getValue("field_of_view"), element.fieldOfView);
         element.backgroundColor = Objects.requireNonNullElse(serialized.getValue("background_color"), element.backgroundColor);
         element.barColor = Objects.requireNonNullElse(serialized.getValue("bar_color"), element.barColor);
         element.barTexture = deserializeImageResourceSupplier(serialized.getValue("bar_texture"));
@@ -148,6 +149,7 @@ public class CompassElementBuilder extends ElementBuilder<CompassElement, Compas
 
     @Override
     protected SerializedElement serializeElement(@NotNull CompassElement element, @NotNull SerializedElement serializeTo) {
+        serializeTo.putProperty("field_of_view", element.fieldOfView);
         serializeTo.putProperty("background_color", element.backgroundColor);
         serializeTo.putProperty("bar_color", element.barColor);
         serializeTo.putProperty("cardinal_tick_color", element.cardinalTickColor);

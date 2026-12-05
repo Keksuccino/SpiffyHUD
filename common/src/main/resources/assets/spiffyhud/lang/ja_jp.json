@@ -141,6 +141,8 @@
   "spiffyhud.elements.compass.degrees.ticks.y_offset": "角度目盛線のYオフセット",
   "spiffyhud.elements.compass.degrees.ticks.y_offset.desc": "角度の目盛線を垂直方向にずらします。プレースホルダーにも対応しています。",
   "spiffyhud.elements.compass.desc": "エレメントの範囲いっぱいに、RPGのような横長のコンパスを描画します。",
+  "spiffyhud.elements.compass.field_of_view": "視野角",
+  "spiffyhud.elements.compass.field_of_view.desc": "コンパスに一度に表示される角度を設定します。360で円全体が表示され、90のような小さい値にすると前方の方角だけが表示されます。10〜360の値とプレースホルダーが使えます。",
   "spiffyhud.elements.compass.hostile_dots": "敵対モブのドットを表示: %s",
   "spiffyhud.elements.compass.hostile_dots.color": "敵対モブのドットの色 [HEX]",
   "spiffyhud.elements.compass.hostile_dots.color.desc": "テクスチャが選択されていない場合に使われる、敵対モブのドットのフォールバックカラーを設定します。",
