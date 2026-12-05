@@ -4,13 +4,18 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fStack;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 public class GuiEntityRenderer {
 
@@ -114,15 +119,7 @@ public class GuiEntityRenderer {
         RenderSystem.enableBlend();
         graphics.setColor(1.0f, 1.0f, 1.0f, opacity);
 
-        // Retrieve the entity render dispatcher and disable shadow rendering.
-        EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-        dispatcher.setRenderShadow(false);
-        RenderSystem.runAsFancy(() -> {
-            dispatcher.render(entity, 0.0, 0.0, 0.0, 0.0f, 1.0f,
-                    graphics.pose(), graphics.bufferSource(), 0xF000F0);
-        });
-        graphics.flush();
-        dispatcher.setRenderShadow(true);
+        renderEntityAtCurrentPose(graphics, entity);
         graphics.pose().popPose();
         Lighting.setupFor3DItems();
         graphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
@@ -133,6 +130,43 @@ public class GuiEntityRenderer {
         entity.setXRot(origXRot);
         entity.yHeadRot = origYHeadRot;
         entity.yHeadRotO = origYHeadRotO;
+
+    }
+
+    /**
+     * Renders the entity at the origin of the current pose of the given graphics, without a shadow and at full brightness,
+     * and draws it right away.
+     * <p>
+     * Render types with view offset Z layering (armor, armor trims, armor glint, elytra) scale the model-view matrix by
+     * a tiny amount, which pulls their geometry slightly towards the camera in the world, where the camera is the origin
+     * of that matrix. In the GUI, the model-view matrix only holds the GUI depth translation, so the scale gets applied
+     * around the GUI origin instead and moves that geometry away from the rest of the entity, by a fraction of its absolute
+     * GUI position. HUD layers sit at high Z levels, so armor would end up visibly behind the body of small entities.
+     * That's why the absolute GUI translation of the pose gets moved into the model-view matrix while rendering, so the scale
+     * gets applied around the entity itself. Everything has to be drawn before the model-view matrix gets restored.
+     */
+    public static void renderEntityAtCurrentPose(@NotNull GuiGraphics graphics, @NotNull Entity entity) {
+
+        // Draw everything that is still batched first, so it doesn't get drawn with the changed model-view matrix.
+        graphics.flush();
+
+        Matrix4f poseMatrix = graphics.pose().last().pose();
+        Vector3f guiTranslation = poseMatrix.getTranslation(new Vector3f());
+        poseMatrix.setTranslation(0.0f, 0.0f, 0.0f);
+        Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
+        modelViewStack.pushMatrix();
+        modelViewStack.translate(guiTranslation);
+        RenderSystem.applyModelViewMatrix();
+
+        EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
+        dispatcher.setRenderShadow(false);
+        RenderSystem.runAsFancy(() -> dispatcher.render(entity, 0.0, 0.0, 0.0, 0.0f, 1.0f, graphics.pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT));
+        graphics.flush();
+        dispatcher.setRenderShadow(true);
+
+        modelViewStack.popMatrix();
+        RenderSystem.applyModelViewMatrix();
+        poseMatrix.setTranslation(guiTranslation);
 
     }
 

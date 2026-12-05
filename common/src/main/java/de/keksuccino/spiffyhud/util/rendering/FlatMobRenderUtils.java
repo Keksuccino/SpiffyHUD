@@ -88,11 +88,7 @@ public class FlatMobRenderUtils {
         graphics.pose().translate(offset.x, offset.y, offset.z);
         graphics.pose().mulPose(modelRotation);
         Lighting.setupForEntityInInventory();
-        var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-        dispatcher.setRenderShadow(false);
-        RenderSystem.runAsFancy(() -> dispatcher.render(mob, 0.0, 0.0, 0.0, 0.0F, 1.0F, graphics.pose(), graphics.bufferSource(), 15728880));
-        graphics.flush();
-        dispatcher.setRenderShadow(true);
+        GuiEntityRenderer.renderEntityAtCurrentPose(graphics, mob);
         Lighting.setupFor3DItems();
     }
 
