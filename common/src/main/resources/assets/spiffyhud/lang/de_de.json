@@ -109,6 +109,8 @@
   "spiffyhud.elements.compass.cardinal.ticks.texture.desc": "Überschreibt die langen Striche hinter den Himmelsrichtungen mit einem Bild, das sich an die Kompasshöhe anpasst und dabei das Seitenverhältnis beibehält. Die Textur bleibt auf jedem Haupt-Strich zentriert.",
   "spiffyhud.elements.compass.cardinal.ticks.y_offset": "Y-Versatz der Haupt-Striche",
   "spiffyhud.elements.compass.cardinal.ticks.y_offset.desc": "Verschiebt die langen Striche, die mit N/O/S/W ausgerichtet sind. Akzeptiert Platzhalter, damit du die gesamte Anzeige animieren kannst.",
+  "spiffyhud.elements.compass.curvature": "Krümmung",
+  "spiffyhud.elements.compass.curvature.desc": "Biegt die Skala des Kompasses wie eine Trommel, die du von vorne siehst: Richtungen in der Mitte bekommen mehr Platz, Richtungen an den Rändern werden zusammengedrückt. 0 lässt die Skala gleichmäßig, 100 biegt sie am stärksten. Gradzahlen, die sich an den Rändern überlappen würden, werden ausgeblendet. Akzeptiert Werte von 0 bis 100 und Platzhalter.",
   "spiffyhud.elements.compass.death_pointer.color": "Farbe des Todesmarkers [HEX]",
   "spiffyhud.elements.compass.death_pointer.color.desc": "Steuert die Hervorhebungsfarbe für die Markierung des letzten Todes. Akzeptiert HEX-Codes und Platzhalter.",
   "spiffyhud.elements.compass.death_pointer.enabled": "Todesmarker anzeigen: %s",
