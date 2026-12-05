@@ -120,25 +120,30 @@ public class SlotElement extends AbstractElement {
         // Now render the item at (0,0) because the translation has been applied.
         graphics.renderItem(stack, 0, 0);
 
+        // The decorations get rendered 200 above the item (it renders at 150) and use the depth-tested GUI render type,
+        // so they stay on top of the item, no matter in which order the batched vertices get drawn.
+        // HUD batching mods (like ImmediatelyFast) draw batched items after everything else, so this must not depend on the draw order.
+        pose.translate(0.0F, 0.0F, 200.0F);
+
         // Render durability bar if enabled and needed
         if (this.showDurability && stack.isBarVisible()) {
             int barWidth = stack.getBarWidth();
             int barColor = stack.getBarColor();
-            
+
             // Position the bar - using the same positioning logic as in GuiGraphics
             int barX = 2;
             int barY = 13;
-            
+
             // Draw the background (black)
-            graphics.fill(GuiRenderTypes.guiOverlay(),
-                          barX, barY, 
-                          barX + 13, barY + 2, 
+            graphics.fill(GuiRenderTypes.gui(),
+                          barX, barY,
+                          barX + 13, barY + 2,
                           -16777216);
-            
+
             // Draw the colored part of the bar
-            graphics.fill(GuiRenderTypes.guiOverlay(),
-                          barX, barY, 
-                          barX + barWidth, barY + 1, 
+            graphics.fill(GuiRenderTypes.gui(),
+                          barX, barY,
+                          barX + barWidth, barY + 1,
                           barColor | 0xFF000000);
         }
 
@@ -148,7 +153,10 @@ public class SlotElement extends AbstractElement {
             if (cooldownProgress > 0.0F) {
                 int overlayTop = Mth.floor(16.0F * (1.0F - cooldownProgress));
                 int overlayBottom = overlayTop + Mth.ceil(16.0F * cooldownProgress);
-                graphics.fill(0, overlayTop, 16, overlayBottom, Integer.MAX_VALUE);
+                // The overlay is translucent, so the depth test is not enough here and the item has to get drawn before it.
+                // Flushing draws everything that got batched so far, including the item.
+                graphics.flush();
+                graphics.fill(GuiRenderTypes.gui(), 0, overlayTop, 16, overlayBottom, Integer.MAX_VALUE);
             }
         }
 

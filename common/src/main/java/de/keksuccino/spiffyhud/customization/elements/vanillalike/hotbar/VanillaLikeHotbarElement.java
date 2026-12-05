@@ -5,9 +5,9 @@ import de.keksuccino.fancymenu.customization.element.AbstractElement;
 import de.keksuccino.fancymenu.customization.element.ElementBuilder;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.rendering.gui.GuiGraphics;
+import de.keksuccino.fancymenu.util.rendering.gui.GuiRenderTypes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
@@ -186,9 +186,13 @@ public class VanillaLikeHotbarElement extends AbstractElement {
         Minecraft minecraft = Minecraft.getInstance();
         Font font = minecraft.font;
 
+        // The decorations get rendered 200 above the item (it renders at 150) and use the depth-tested GUI render type,
+        // so they stay on top of the item, no matter in which order the batched vertices get drawn.
+        // HUD batching mods (like ImmediatelyFast) draw batched items after everything else, so this must not depend on the draw order.
+        graphics.pose().translate(0.0F, 0.0F, 200.0F);
+
         if (stack.getCount() != 1) {
             String countText = String.valueOf(stack.getCount());
-            graphics.pose().translate(0.0F, 0.0F, 200.0F);
             graphics.drawString(font, countText, slotX + 19 - 2 - font.width(countText), slotY + 6 + 3, 0xFFFFFFFF, true);
         }
 
@@ -197,8 +201,8 @@ public class VanillaLikeHotbarElement extends AbstractElement {
             int barColor = stack.getBarColor();
             int barX = slotX + 2;
             int barY = slotY + 13;
-            graphics.fill(barX, barY, barX + 13, barY + 2, 0xFF000000);
-            graphics.fill(barX, barY, barX + barWidth, barY + 1, barColor | 0xFF000000);
+            graphics.fill(GuiRenderTypes.gui(), barX, barY, barX + 13, barY + 2, 0xFF000000);
+            graphics.fill(GuiRenderTypes.gui(), barX, barY, barX + barWidth, barY + 1, barColor | 0xFF000000);
         }
 
         if (player != null) {
@@ -206,7 +210,10 @@ public class VanillaLikeHotbarElement extends AbstractElement {
             if (cooldownProgress > 0.0F) {
                 int overlayTop = slotY + Mth.floor(16.0F * (1.0F - cooldownProgress));
                 int overlayBottom = overlayTop + Mth.ceil(16.0F * cooldownProgress);
-                graphics.fill(slotX, overlayTop, slotX + 16, overlayBottom, Integer.MAX_VALUE);
+                // The overlay is translucent, so the depth test is not enough here and the item has to get drawn before it.
+                // Flushing draws everything that got batched so far, including the item.
+                graphics.flush();
+                graphics.fill(GuiRenderTypes.gui(), slotX, overlayTop, slotX + 16, overlayBottom, Integer.MAX_VALUE);
             }
         }
 
