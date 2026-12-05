@@ -27,7 +27,7 @@ public class VanillaLikePlayerHealthElement extends AbstractElement {
 
     private static final Logger LOGGER = LogManager.getLogger();
 
-    // Sprite resources for hearts in 26.1.1
+    // Sprite resources for hearts in 26.1.2
     private static final Identifier HEART_CONTAINER_SPRITE = Identifier.withDefaultNamespace("hud/heart/container");
     private static final Identifier HEART_CONTAINER_BLINKING_SPRITE = Identifier.withDefaultNamespace("hud/heart/container_blinking");
     private static final Identifier HEART_CONTAINER_HARDCORE_SPRITE = Identifier.withDefaultNamespace("hud/heart/container_hardcore");
