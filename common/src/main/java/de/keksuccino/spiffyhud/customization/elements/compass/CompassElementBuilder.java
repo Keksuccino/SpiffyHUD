@@ -26,8 +26,8 @@ public class CompassElementBuilder extends ElementBuilder<CompassElement, Compas
     @Override
     public @NotNull CompassElement buildDefaultInstance() {
         CompassElement element = new CompassElement(this);
-        element.baseWidth = 240;
-        element.baseHeight = 60;
+        element.baseWidth = 182;
+        element.baseHeight = 26;
         return element;
     }
 
@@ -35,10 +35,17 @@ public class CompassElementBuilder extends ElementBuilder<CompassElement, Compas
     public CompassElement deserializeElement(@NotNull SerializedElement serialized) {
         CompassElement element = this.buildDefaultInstance();
 
+        // Compasses that got saved before compasses had designs keep their look. All other settings get saved, so they only fall back to the design when they are new.
+        String designName = serialized.getValue("design");
+        CompassDesign design = (designName != null) ? Objects.requireNonNullElse(CompassDesign.byName(designName), CompassDesign.DEFAULT) : CompassDesign.LEGACY;
+        element.applyDesign(design);
         element.fieldOfView = Objects.requireNonNullElse(serialized.getValue("field_of_view"), element.fieldOfView);
         element.degreeOffset = Objects.requireNonNullElse(serialized.getValue("degree_offset"), element.degreeOffset);
         element.curvature = Objects.requireNonNullElse(serialized.getValue("curvature"), element.curvature);
         element.backgroundColor = Objects.requireNonNullElse(serialized.getValue("background_color"), element.backgroundColor);
+        element.frameColor = Objects.requireNonNullElse(serialized.getValue("frame_color"), element.frameColor);
+        element.frameOutlineColor = Objects.requireNonNullElse(serialized.getValue("frame_outline_color"), element.frameOutlineColor);
+        element.frameDetailColor = Objects.requireNonNullElse(serialized.getValue("frame_detail_color"), element.frameDetailColor);
         element.barColor = Objects.requireNonNullElse(serialized.getValue("bar_color"), element.barColor);
         element.barTexture = deserializeImageResourceSupplier(serialized.getValue("bar_texture"));
         String legacyMajorColor = serialized.getValue("major_tick_color");
@@ -56,6 +63,8 @@ public class CompassElementBuilder extends ElementBuilder<CompassElement, Compas
         element.southCardinalTexture = deserializeImageResourceSupplier(serialized.getValue("cardinal_texture_south"));
         element.westCardinalTexture = deserializeImageResourceSupplier(serialized.getValue("cardinal_texture_west"));
         element.cardinalTextColor = Objects.requireNonNullElse(serialized.getValue("cardinal_text_color"), element.cardinalTextColor);
+        // North had the color of the other letters before compasses had designs
+        element.northTextColor = Objects.requireNonNullElse(serialized.getValue("north_text_color"), (designName != null) ? element.northTextColor : element.cardinalTextColor);
         element.numberTextColor = Objects.requireNonNullElse(serialized.getValue("number_text_color"), element.numberTextColor);
         element.cardinalTextScale = Objects.requireNonNullElse(serialized.getValue("cardinal_text_scale"), element.cardinalTextScale);
         element.degreeTextScale = Objects.requireNonNullElse(serialized.getValue("degree_text_scale"), element.degreeTextScale);
@@ -144,6 +153,13 @@ public class CompassElementBuilder extends ElementBuilder<CompassElement, Compas
         element.xaeroWaypointLabelScale = Objects.requireNonNullElse(serialized.getValue("xaero_waypoint_label_scale"), element.xaeroWaypointLabelScale);
         element.xaeroWaypointLabelXOffset = Objects.requireNonNullElse(serialized.getValue("xaero_waypoint_label_x_offset"), element.xaeroWaypointLabelXOffset);
         element.xaeroWaypointLabelYOffset = Objects.requireNonNullElse(serialized.getValue("xaero_waypoint_label_y_offset"), element.xaeroWaypointLabelYOffset);
+        element.textLayout = Objects.requireNonNullElse(CompassElement.optionByName(CompassElement.TextLayout.values(), serialized.getValue("text_layout")), element.textLayout);
+        element.tickLinePosition = Objects.requireNonNullElse(CompassElement.optionByName(CompassElement.TickLinePosition.values(), serialized.getValue("tick_lines_position")), element.tickLinePosition);
+        element.tickLineLength = Objects.requireNonNullElse(serialized.getValue("tick_line_length"), element.tickLineLength);
+        element.shadowsEnabled = deserializeBoolean(element.shadowsEnabled, serialized.getValue("shadows"));
+        element.pixelPerfectText = deserializeBoolean(element.pixelPerfectText, serialized.getValue("pixel_perfect_text"));
+        element.labelPlatesEnabled = deserializeBoolean(element.labelPlatesEnabled, serialized.getValue("distance_label_plates"));
+        element.needleStyle = Objects.requireNonNullElse(CompassElement.optionByName(CompassElement.NeedleStyle.values(), serialized.getValue("needle_style")), element.needleStyle);
 
         return element;
     }
@@ -160,15 +176,20 @@ public class CompassElementBuilder extends ElementBuilder<CompassElement, Compas
 
     @Override
     protected SerializedElement serializeElement(@NotNull CompassElement element, @NotNull SerializedElement serializeTo) {
+        serializeTo.putProperty("design", element.design.getName());
         serializeTo.putProperty("field_of_view", element.fieldOfView);
         serializeTo.putProperty("degree_offset", element.degreeOffset);
         serializeTo.putProperty("curvature", element.curvature);
         serializeTo.putProperty("background_color", element.backgroundColor);
+        serializeTo.putProperty("frame_color", element.frameColor);
+        serializeTo.putProperty("frame_outline_color", element.frameOutlineColor);
+        serializeTo.putProperty("frame_detail_color", element.frameDetailColor);
         serializeTo.putProperty("bar_color", element.barColor);
         serializeTo.putProperty("cardinal_tick_color", element.cardinalTickColor);
         serializeTo.putProperty("degree_tick_color", element.degreeTickColor);
         serializeTo.putProperty("minor_tick_color", element.minorTickColor);
         serializeTo.putProperty("cardinal_text_color", element.cardinalTextColor);
+        serializeTo.putProperty("north_text_color", element.northTextColor);
         serializeTo.putProperty("number_text_color", element.numberTextColor);
         serializeTo.putProperty("needle_color", element.needleColor);
         serializeTo.putProperty("death_pointer_color", element.deathPointerColor);
@@ -278,6 +299,13 @@ public class CompassElementBuilder extends ElementBuilder<CompassElement, Compas
         serializeTo.putProperty("xaero_waypoint_label_scale", element.xaeroWaypointLabelScale);
         serializeTo.putProperty("xaero_waypoint_label_x_offset", element.xaeroWaypointLabelXOffset);
         serializeTo.putProperty("xaero_waypoint_label_y_offset", element.xaeroWaypointLabelYOffset);
+        serializeTo.putProperty("text_layout", element.textLayout.getName());
+        serializeTo.putProperty("tick_lines_position", element.tickLinePosition.getName());
+        serializeTo.putProperty("tick_line_length", element.tickLineLength);
+        serializeTo.putProperty("shadows", Boolean.toString(element.shadowsEnabled));
+        serializeTo.putProperty("pixel_perfect_text", Boolean.toString(element.pixelPerfectText));
+        serializeTo.putProperty("distance_label_plates", Boolean.toString(element.labelPlatesEnabled));
+        serializeTo.putProperty("needle_style", element.needleStyle.getName());
         return serializeTo;
     }
 
