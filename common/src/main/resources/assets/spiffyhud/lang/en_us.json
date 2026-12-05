@@ -126,6 +126,8 @@
   "spiffyhud.elements.compass.death_pointer.texture.desc": "Overrides the death pointer marker with a custom image. Leave empty to use the colored bar.",
   "spiffyhud.elements.compass.death_pointer.y_offset": "Death Pointer Y-Offset",
   "spiffyhud.elements.compass.death_pointer.y_offset.desc": "Shifts the death pointer needle up or down. Placeholders allowed for animations.",
+  "spiffyhud.elements.compass.degree_offset": "Degree Offset",
+  "spiffyhud.elements.compass.degree_offset.desc": "Turns the compass by this many degrees, so its center shows a different direction than the one you're facing. Negative values show what's on your left, positive values what's on your right. Placeholders are allowed.\n\nCombine it with the Field of View setting to build a compass out of multiple parts, like a big center part with smaller side parts. The needle always marks the direction you're actually facing, so it hides when that direction is out of view.",
   "spiffyhud.elements.compass.degrees.text.color": "Degree Numbers Color [HEX]",
   "spiffyhud.elements.compass.degrees.text.enabled": "Show Degree Numbers: %s",
   "spiffyhud.elements.compass.degrees.text.outline": "Outline Degree Numbers: %s",
