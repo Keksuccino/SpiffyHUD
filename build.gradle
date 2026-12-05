@@ -156,6 +156,7 @@ subprojects {
                 "mod_license": mod_license,
                 "mod_authors": mod_authors,
                 "fancymenu_version": fancymenu_version,
+                "xaeros_minimap_version": xaeros_minimap_version,
                 "minecraft_version": minecraft_version,
                 "fabric_version": fabric_version,
                 "fabric_short_version": fabric_short_version,

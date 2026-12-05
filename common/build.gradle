@@ -30,6 +30,7 @@ dependencies {
     modCompileOnly "maven.modrinth:melody:1.0.15-1.21.11-fabric"
     modCompileOnly "maven.modrinth:konkrete:1.9.18-1.21.11-fabric"
     modCompileOnly "maven.modrinth:fancymenu:${fancymenu_version}-${minecraft_version}-fabric"
+    modCompileOnly "maven.modrinth:xaeros-minimap:fabric-${minecraft_version}-${xaeros_minimap_version}"
     compileOnly "net.objecthunter:exp4j:0.4.8"
     // Remapping only, common code must not use Fabric API. Loom remaps the mods of all modules into one shared cache, and FancyMenu
     // implements Fabric API interfaces. Without Fabric API in this module's remap batch, Loom can't map the methods FancyMenu inherits
