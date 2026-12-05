@@ -388,7 +388,7 @@ public class SpiffyOverlayScreen extends Screen {
             graphics.pose().translate(this.width / 2, this.height / 2);
             graphics.pose().pushMatrix();
             graphics.pose().scale(2.0f, 2.0f);
-            graphics.drawString(Minecraft.getInstance().font, subtitle, -subtitleWidth / 2, 6, 0xFFFFFF);
+            graphics.drawString(Minecraft.getInstance().font, subtitle, -subtitleWidth / 2, 6, -1);
             graphics.pose().popMatrix();
             graphics.pose().popMatrix();
         }).setWidgetIdentifierFancyMenu(VanillaHudElements.SUBTITLE_IDENTIFIER);
