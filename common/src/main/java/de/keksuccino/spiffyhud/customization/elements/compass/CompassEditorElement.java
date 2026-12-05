@@ -547,6 +547,97 @@ public class CompassEditorElement extends AbstractEditorElement<CompassEditorEle
                 }).setStackable(false)
                 .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.world_markers.clear.desc")));
 
+        this.rightClickMenu.addSeparatorEntry("separator_before_xaero_waypoints");
+
+        ContextMenu xaeroWaypointsMenu = new ContextMenu();
+        this.rightClickMenu.addSubMenuEntry("xaero_waypoints", Component.translatable("spiffyhud.elements.compass.xaero_waypoints"), xaeroWaypointsMenu)
+                .setStackable(false)
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.xaero_waypoints.desc")));
+
+        this.addToggleContextMenuEntryTo(xaeroWaypointsMenu, "xaero_waypoints_enabled",
+                        CompassEditorElement.class,
+                        consumes -> consumes.getElement().xaeroWaypointsEnabled,
+                        (editorElement, value) -> editorElement.getElement().xaeroWaypointsEnabled = value,
+                        "spiffyhud.elements.compass.xaero_waypoints.enabled")
+                .setStackable(false)
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.xaero_waypoints.enabled.desc")));
+
+        this.addToggleContextMenuEntryTo(xaeroWaypointsMenu, "xaero_waypoint_symbols_enabled",
+                        CompassEditorElement.class,
+                        consumes -> consumes.getElement().xaeroWaypointSymbolsEnabled,
+                        (editorElement, value) -> editorElement.getElement().xaeroWaypointSymbolsEnabled = value,
+                        "spiffyhud.elements.compass.xaero_waypoints.symbols")
+                .setStackable(false)
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.xaero_waypoints.symbols.desc")));
+
+        this.addStringInputContextMenuEntryTo(xaeroWaypointsMenu, "xaero_waypoint_scale",
+                        CompassEditorElement.class,
+                        consumes -> consumes.getElement().xaeroWaypointScale,
+                        (editorElement, value) -> editorElement.getElement().xaeroWaypointScale = (value == null || value.isBlank()) ? CompassElement.DEFAULT_DOT_SCALE_STRING : value,
+                        null, false, true,
+                        Component.translatable("spiffyhud.elements.compass.xaero_waypoints.scale"),
+                        true, CompassElement.DEFAULT_DOT_SCALE_STRING, null, null)
+                .setStackable(false)
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.xaero_waypoints.scale.desc")));
+
+        this.addStringInputContextMenuEntryTo(xaeroWaypointsMenu, "xaero_waypoint_y_offset",
+                        CompassEditorElement.class,
+                        consumes -> consumes.getElement().xaeroWaypointYOffset,
+                        (editorElement, value) -> editorElement.getElement().xaeroWaypointYOffset = (value == null || value.isBlank()) ? CompassElement.DEFAULT_TEXT_OFFSET_STRING : value,
+                        null, false, true,
+                        Component.translatable("spiffyhud.elements.compass.xaero_waypoints.y_offset"),
+                        true, CompassElement.DEFAULT_TEXT_OFFSET_STRING, null, null)
+                .setStackable(false)
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.xaero_waypoints.y_offset.desc")));
+
+        xaeroWaypointsMenu.addSeparatorEntry("separator_before_xaero_waypoint_labels");
+
+        this.addToggleContextMenuEntryTo(xaeroWaypointsMenu, "xaero_waypoint_labels_enabled",
+                        CompassEditorElement.class,
+                        consumes -> consumes.getElement().xaeroWaypointLabelsEnabled,
+                        (editorElement, value) -> editorElement.getElement().xaeroWaypointLabelsEnabled = value,
+                        "spiffyhud.elements.compass.xaero_waypoints.labels.enabled")
+                .setStackable(false)
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.xaero_waypoints.labels.enabled.desc")));
+
+        this.addToggleContextMenuEntryTo(xaeroWaypointsMenu, "xaero_waypoint_label_outline_enabled",
+                        CompassEditorElement.class,
+                        consumes -> consumes.getElement().xaeroWaypointLabelOutlineEnabled,
+                        (editorElement, value) -> editorElement.getElement().xaeroWaypointLabelOutlineEnabled = value,
+                        "spiffyhud.elements.compass.xaero_waypoints.labels.outline")
+                .setStackable(false)
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.xaero_waypoints.labels.outline.desc")));
+
+        this.addStringInputContextMenuEntryTo(xaeroWaypointsMenu, "xaero_waypoint_label_scale",
+                        CompassEditorElement.class,
+                        consumes -> consumes.getElement().xaeroWaypointLabelScale,
+                        (editorElement, value) -> editorElement.getElement().xaeroWaypointLabelScale = (value == null || value.isBlank()) ? CompassElement.DEFAULT_TEXT_SCALE_STRING : value,
+                        null, false, true,
+                        Component.translatable("spiffyhud.elements.compass.xaero_waypoints.labels.scale"),
+                        true, CompassElement.DEFAULT_TEXT_SCALE_STRING, null, null)
+                .setStackable(false)
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.xaero_waypoints.labels.scale.desc")));
+
+        this.addStringInputContextMenuEntryTo(xaeroWaypointsMenu, "xaero_waypoint_label_x_offset",
+                        CompassEditorElement.class,
+                        consumes -> consumes.getElement().xaeroWaypointLabelXOffset,
+                        (editorElement, value) -> editorElement.getElement().xaeroWaypointLabelXOffset = (value == null || value.isBlank()) ? CompassElement.DEFAULT_TEXT_OFFSET_STRING : value,
+                        null, false, true,
+                        Component.translatable("spiffyhud.elements.compass.xaero_waypoints.labels.x_offset"),
+                        true, CompassElement.DEFAULT_TEXT_OFFSET_STRING, null, null)
+                .setStackable(false)
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.xaero_waypoints.labels.x_offset.desc")));
+
+        this.addStringInputContextMenuEntryTo(xaeroWaypointsMenu, "xaero_waypoint_label_y_offset",
+                        CompassEditorElement.class,
+                        consumes -> consumes.getElement().xaeroWaypointLabelYOffset,
+                        (editorElement, value) -> editorElement.getElement().xaeroWaypointLabelYOffset = (value == null || value.isBlank()) ? CompassElement.DEFAULT_TEXT_OFFSET_STRING : value,
+                        null, false, true,
+                        Component.translatable("spiffyhud.elements.compass.xaero_waypoints.labels.y_offset"),
+                        true, CompassElement.DEFAULT_TEXT_OFFSET_STRING, null, null)
+                .setStackable(false)
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.xaero_waypoints.labels.y_offset.desc")));
+
         this.rightClickMenu.addSeparatorEntry("separator_before_mob_dots_move_up_down");
 
         this.addToggleContextMenuEntryTo(this.rightClickMenu, "mob_dots_move_up_down",

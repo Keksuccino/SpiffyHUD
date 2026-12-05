@@ -27,6 +27,7 @@ dependencies {
     compileOnly "maven.modrinth:melody:1.0.16-26.1.1-fabric"
     compileOnly "maven.modrinth:konkrete:1.10.2-26.1.1-fabric"
     compileOnly "maven.modrinth:fancymenu:${fancymenu_version}-${minecraft_version}-fabric"
+    compileOnly "maven.modrinth:xaeros-minimap:fabric-${minecraft_version}-${xaeros_minimap_version}"
     compileOnly "net.objecthunter:exp4j:0.4.8"
 }
 
