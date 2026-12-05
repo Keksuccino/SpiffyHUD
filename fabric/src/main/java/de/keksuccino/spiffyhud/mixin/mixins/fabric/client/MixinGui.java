@@ -12,6 +12,7 @@ import de.keksuccino.spiffyhud.customization.SpiffyOverlayScreen;
 import de.keksuccino.spiffyhud.customization.VanillaHudElements;
 import de.keksuccino.spiffyhud.customization.elements.eraser.EraserElement;
 import de.keksuccino.spiffyhud.customization.elements.overlayremover.OverlayRemoverElement;
+import de.keksuccino.spiffyhud.util.rendering.OverlayRenderPose;
 import de.keksuccino.spiffyhud.util.rendering.exclusion.ExclusionAreaUtil;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -54,17 +55,20 @@ public class MixinGui {
     private int aggressionLevelNormalCount_Spiffy = 0;
     @Unique
     private int aggressionLevelAggressiveCount_Spiffy = 0;
+    @Unique
+    private final OverlayRenderPose overlayRenderPose_Spiffy = new OverlayRenderPose();
 
     @Shadow @Final private static Identifier POWDER_SNOW_OUTLINE_LOCATION;
 
     /**
-     * @reason Apply eraser exclusion areas before Vanilla rendering begins.
+     * @reason Apply eraser exclusion areas and remember the HUD pose before Vanilla rendering begins.
      */
     @Inject(method = "render", at = @At("HEAD"), order = -1000)
     private void before_render_Spiffy(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo info) {
 
         this.aggressionLevelNormalCount_Spiffy = 0;
         this.aggressionLevelAggressiveCount_Spiffy = 0;
+        this.overlayRenderPose_Spiffy.capture(graphics.pose());
 
         if (this.spiffyGui == null) this.spiffyGui = SpiffyGui.INSTANCE;
 
@@ -116,6 +120,8 @@ public class MixinGui {
 
         if (!Minecraft.getInstance().options.hideGui) {
             graphics.pose().pushMatrix();
+            // Drops transforms that other mods apply to the chat (like Raised moving it), so they don't move the overlay too
+            this.overlayRenderPose_Spiffy.apply(graphics.pose());
             this.spiffyGui.render(graphics, -10000000, -10000000, deltaTracker.getGameTimeDeltaTicks());
             graphics.pose().popMatrix();
         }
