@@ -4,6 +4,7 @@ import de.keksuccino.spiffyhud.customization.elements.minimap.MinimapFrameArt;
 import de.keksuccino.spiffyhud.customization.elements.minimap.MinimapIconAtlas;
 import de.keksuccino.spiffyhud.customization.elements.minimap.MinimapTextures;
 import de.keksuccino.spiffyhud.util.rendering.SpiffyRenderUtils;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.jetbrains.annotations.NotNull;
@@ -156,6 +157,18 @@ final class CompassArt {
     private static int getGlyphWidth(@NotNull Font font, @NotNull String text) {
         // Glyphs have one pixel of spacing on their right, which is not part of the visible text
         return Math.max(0, font.width(text) - 1);
+    }
+
+    /**
+     * Rounds the scale of text in the row of the single row layout down, so it never grows out of its row.
+     * From the normal size on, the text sticks to whole sizes of the font, so designs whose rows are almost the same height show the same text size.
+     */
+    static float snapRowTextScale(float scale) {
+        return snapRowTextScale(scale, Minecraft.getInstance().getWindow().getGuiScale());
+    }
+
+    static float snapRowTextScale(float scale, double guiScale) {
+        return (scale >= 1.0F) ? (float) Math.floor(scale) : SpiffyRenderUtils.snapScaleDownToPixels(scale, guiScale);
     }
 
     /**
