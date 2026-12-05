@@ -18,6 +18,10 @@ repositories {
 
 dependencies {
 
+    testImplementation platform("org.junit:junit-bom:5.10.2")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+
     minecraft "com.mojang:minecraft:${minecraft_version}"
     mappings loom.layered() {
         officialMojangMappings()
@@ -49,7 +53,8 @@ loom {
             client()
             setConfigName("Fabric Client")
             ideConfigGenerated(true)
-            runDir("run_client")
+            // offscreen_client.sh can point this to a separate game instance, see TESTING_GUIDELINES.md
+            runDir("../" + (project.findProperty("spiffyhud_client_run_dir") ?: "run_client"))
         }
         server {
             server()
@@ -69,6 +74,7 @@ tasks.withType(Javadoc).configureEach {
 tasks.withType(Test).configureEach {
     // Allow builds when there are test sources but no matching tests.
     failOnNoDiscoveredTests = false
+    useJUnitPlatform()
 }
 tasks.named("sourcesJar", Jar) {
     from(project(":common").sourceSets.main.allSource)
