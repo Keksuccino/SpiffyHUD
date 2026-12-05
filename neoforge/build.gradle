@@ -61,6 +61,9 @@ dependencies {
     implementation "maven.modrinth:konkrete:${konkrete_version}-${minecraft_version}-neoforge"
     implementation "maven.modrinth:melody:${melody_version}-${minecraft_version}-neoforge"
     implementation "maven.modrinth:fancymenu:${fancymenu_version}-${minecraft_version}-neoforge"
+    compileOnly "maven.modrinth:xaeros-minimap:neoforge-${minecraft_version}-${xaeros_minimap_version}"
+    // The test tasks compile the common sources too, so they need Xaero's Minimap to compile
+    testCompileOnly "maven.modrinth:xaeros-minimap:neoforge-${minecraft_version}-${xaeros_minimap_version}"
     implementation "net.objecthunter:exp4j:0.4.8"
     compileOnly project(":common")
 }

@@ -147,6 +147,7 @@ subprojects {
                 "konkrete_version": konkrete_version,
                 "melody_version": melody_version,
                 "fancymenu_version": fancymenu_version,
+                "xaeros_minimap_version": xaeros_minimap_version,
                 "java_version": java_version,
                 "fabric_version": fabric_version,
                 "fabric_short_version": fabric_short_version,
