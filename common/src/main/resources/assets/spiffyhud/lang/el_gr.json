@@ -141,6 +141,8 @@
   "spiffyhud.elements.compass.degrees.ticks.y_offset": "Κατακόρυφη Μετατόπιση Γραμμών Διαγράμμισης Μοιρών",
   "spiffyhud.elements.compass.degrees.ticks.y_offset.desc": "Μετατοπίζει τις γραμμές διαγράμμισης των μοιρών κατακόρυφα. Υποστηρίζει μεταβλητές.",
   "spiffyhud.elements.compass.desc": "Σχεδιάζει μια οριζόντια πυξίδα τύπου RPG που γεμίζει τα όρια του στοιχείου.",
+  "spiffyhud.elements.compass.field_of_view": "Οπτικό Πεδίο",
+  "spiffyhud.elements.compass.field_of_view.desc": "Ορίζει πόσες μοίρες της πυξίδας φαίνονται ταυτόχρονα. Το 360 δείχνει ολόκληρο τον κύκλο, ενώ μικρότερες τιμές όπως το 90 δείχνουν μόνο τις κατευθύνσεις μπροστά σου. Δέχεται τιμές από 10 έως 360 και μεταβλητές.",
   "spiffyhud.elements.compass.hostile_dots": "Εμφάνιση Κουκκίδων Εχθρικών Mob: %s",
   "spiffyhud.elements.compass.hostile_dots.color": "Χρώμα Κουκκίδας Εχθρικών Mob [HEX]",
   "spiffyhud.elements.compass.hostile_dots.color.desc": "Ορίζει το εναλλακτικό χρώμα για τις κουκκίδες εχθρικών mob όταν δεν έχει επιλεγεί texture.",
