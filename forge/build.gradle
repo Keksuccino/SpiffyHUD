@@ -87,6 +87,9 @@ dependencies {
     implementation fg.deobf("maven.modrinth:konkrete:1.8.0-1.20-1.20.1-forge")
     implementation fg.deobf("maven.modrinth:melody:1.0.3-1.20.1-1.20.4-forge")
     implementation fg.deobf("maven.modrinth:fancymenu:${fancymenu_version}-${minecraft_version}-forge")
+    compileOnly fg.deobf("maven.modrinth:xaeros-minimap:forge-${minecraft_version}-${xaeros_minimap_version}")
+    // The test tasks compile the common sources too, so they need Xaero's Minimap to compile
+    testCompileOnly fg.deobf("maven.modrinth:xaeros-minimap:forge-${minecraft_version}-${xaeros_minimap_version}")
     compileOnly project(":common")
 }
 
