@@ -1,5 +1,6 @@
 package de.keksuccino.spiffyhud;
 
+import de.keksuccino.spiffyhud.networking.packets.Packets;
 import net.fabricmc.api.ModInitializer;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -12,6 +13,9 @@ public class SpiffyHudFabric implements ModInitializer {
     public void onInitialize() {
 
         SpiffyHud.init();
+
+        // Both the client and the server need the packets
+        Packets.registerAll();
 
         SpiffyHudFabricServerEvents.registerAll();
 

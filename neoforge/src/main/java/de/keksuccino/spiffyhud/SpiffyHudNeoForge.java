@@ -1,5 +1,6 @@
 package de.keksuccino.spiffyhud;
 
+import de.keksuccino.spiffyhud.networking.packets.Packets;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import org.jetbrains.annotations.NotNull;
@@ -10,6 +11,9 @@ public class SpiffyHudNeoForge {
     public SpiffyHudNeoForge(@NotNull IEventBus eventBus) {
 
         SpiffyHud.init();
+
+        // Both the client and the server need the packets
+        Packets.registerAll();
 
         SpiffyHudNeoForgeServerEvents.registerAll();
         
