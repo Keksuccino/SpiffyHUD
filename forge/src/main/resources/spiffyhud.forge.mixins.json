@@ -8,6 +8,7 @@
     "client.MixinForgeGui",
     "client.MixinGui",
     "client.MixinRenderSystem",
+    "client.MixinSpectatorGui",
     "client.MixinVanillaWidgetEditorElement"
   ],
   "injectors": {

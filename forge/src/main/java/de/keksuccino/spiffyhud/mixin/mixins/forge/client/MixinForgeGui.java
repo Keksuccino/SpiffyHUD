@@ -172,10 +172,9 @@ public class MixinForgeGui extends Gui {
 
         // -----------------------------------------
 
-        if ((overlay == VanillaGuiOverlay.HOTBAR.type()) && VanillaHudElements.isHidden(VanillaHudElements.HOTBAR_IDENTIFIER)) {
-            info.setReturnValue(true);
-            return;
-        }
+        // Never cancel the hotbar overlay here! Other mods use its Post event as a general HUD render hook (Simple Voice Chat renders
+        // its HUD icons there, for example), and cancelling the Pre event also skips the Post event. The hidden hotbar gets skipped
+        // in the forge MixinGui and MixinSpectatorGui instead.
         if ((overlay == VanillaGuiOverlay.JUMP_BAR.type()) && VanillaHudElements.isHidden(VanillaHudElements.JUMP_METER_IDENTIFIER)) {
             info.setReturnValue(true);
             return;
