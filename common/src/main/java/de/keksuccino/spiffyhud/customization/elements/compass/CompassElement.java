@@ -10,6 +10,8 @@ import de.keksuccino.fancymenu.util.rendering.DrawableColor;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
 import de.keksuccino.fancymenu.util.resource.ResourceSupplier;
 import de.keksuccino.fancymenu.util.resource.resources.texture.ITexture;
+import de.keksuccino.spiffyhud.compat.xaerominimap.XaeroMinimapCompat;
+import de.keksuccino.spiffyhud.compat.xaerominimap.XaeroWaypoint;
 import de.keksuccino.spiffyhud.customization.marker.MarkerData;
 import de.keksuccino.spiffyhud.customization.marker.MarkerStorage;
 import de.keksuccino.spiffyhud.util.death.DeathPointStorage;
@@ -32,6 +34,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -100,6 +103,18 @@ public class CompassElement extends AbstractElement {
     public static final String DEFAULT_PASSIVE_DOT_RANGE_STRING = "200";
     private static final double DEFAULT_HOSTILE_DOT_RANGE = Double.parseDouble(DEFAULT_HOSTILE_DOT_RANGE_STRING);
     private static final double DEFAULT_PASSIVE_DOT_RANGE = Double.parseDouble(DEFAULT_PASSIVE_DOT_RANGE_STRING);
+    private static final float XAERO_WAYPOINT_BASE_SIZE_FACTOR = 0.18F;
+    private static final float XAERO_WAYPOINT_BASE_SIZE_MIN = 5.0F;
+    private static final float XAERO_WAYPOINT_BASE_SIZE_MAX = 27.0F;
+    private static final float XAERO_WAYPOINT_SYMBOL_PADDING_FACTOR = 0.2F;
+    /** Height of capital letters in the vanilla font, without the empty rows of the line. */
+    private static final float XAERO_WAYPOINT_SYMBOL_GLYPH_HEIGHT = 7.0F;
+    private static final int XAERO_WAYPOINT_SYMBOL_DARK_TEXT_THRESHOLD = 150;
+    private static final int XAERO_WAYPOINT_SYMBOL_DARK_COLOR = 0xFF1E1E1E;
+    private static final int XAERO_WAYPOINT_SYMBOL_LIGHT_COLOR = 0xFFFFFFFF;
+    private static final int XAERO_WAYPOINT_PREVIEW_COLOR_NEAR = 0xFF55FF55;
+    private static final int XAERO_WAYPOINT_PREVIEW_COLOR_FAR = 0xFFFFAA00;
+    private static final Comparator<ResolvedWaypoint> XAERO_WAYPOINTS_FAR_TO_NEAR = Comparator.comparingDouble(ResolvedWaypoint::distanceMeters).reversed();
     private static final float DEFAULT_FIELD_OF_VIEW = Float.parseFloat(DEFAULT_FIELD_OF_VIEW_STRING);
     private static final float DEFAULT_DEGREE_OFFSET = Float.parseFloat(DEFAULT_DEGREE_OFFSET_STRING);
     private static final float DEFAULT_CURVATURE = Float.parseFloat(DEFAULT_CURVATURE_STRING);
@@ -177,6 +192,15 @@ public class CompassElement extends AbstractElement {
     public boolean hostileDotsShowHeads = false;
     public boolean passiveDotsShowHeads = false;
     public boolean mobDotsMoveUpDown = true;
+    public boolean xaeroWaypointsEnabled = true;
+    public boolean xaeroWaypointSymbolsEnabled = true;
+    @NotNull public String xaeroWaypointScale = DEFAULT_DOT_SCALE_STRING;
+    @NotNull public String xaeroWaypointYOffset = DEFAULT_TEXT_OFFSET_STRING;
+    public boolean xaeroWaypointLabelsEnabled = true;
+    public boolean xaeroWaypointLabelOutlineEnabled = true;
+    @NotNull public String xaeroWaypointLabelScale = DEFAULT_TEXT_SCALE_STRING;
+    @NotNull public String xaeroWaypointLabelXOffset = DEFAULT_TEXT_OFFSET_STRING;
+    @NotNull public String xaeroWaypointLabelYOffset = DEFAULT_TEXT_OFFSET_STRING;
     private boolean hasLastDeathPointerRelative = false;
     private float lastDeathPointerRelative = 0.0F;
     @Nullable private Mob previewHostileMob;
@@ -215,6 +239,7 @@ public class CompassElement extends AbstractElement {
             mobDots = this.cachedMobDots;
         }
         List<ResolvedMarker> resolvedMarkers = this.collectMarkers(reading, layout);
+        List<ResolvedWaypoint> xaeroWaypoints = this.collectXaeroWaypoints(reading, layout);
         ResolvedColors colors = this.resolveColors();
 
         wrapDepthTestLocked(false, () -> {
@@ -248,6 +273,9 @@ public class CompassElement extends AbstractElement {
                 if (this.markerLabelsEnabled) {
                     this.drawMarkerLabels(graphics, layout, resolvedMarkers, colors);
                 }
+            }
+            if (!xaeroWaypoints.isEmpty()) {
+                this.drawXaeroWaypoints(graphics, layout, xaeroWaypoints, colors);
             }
             this.drawDeathNeedle(graphics, layout, reading, deathPointer, colors);
         });
@@ -1068,6 +1096,115 @@ public class CompassElement extends AbstractElement {
         return fallback;
     }
 
+    @NotNull
+    private List<ResolvedWaypoint> collectXaeroWaypoints(@NotNull CompassReading reading, @NotNull CompassLayout layout) {
+        if (!this.xaeroWaypointsEnabled || !XaeroMinimapCompat.isLoaded()) {
+            return Collections.emptyList();
+        }
+        float heading = reading.headingDegrees();
+        List<ResolvedWaypoint> resolved;
+        if (this.isEditor()) {
+            // Fixed sample waypoints, so the waypoint style can be previewed in the editor
+            resolved = new ArrayList<>(2);
+            resolved.add(new ResolvedWaypoint(this.relativeToHeading(300.0F, heading), 240.0F, "B", this.applyOpacity(XAERO_WAYPOINT_PREVIEW_COLOR_FAR)));
+            resolved.add(new ResolvedWaypoint(this.relativeToHeading(135.0F, heading), 85.0F, "A", this.applyOpacity(XAERO_WAYPOINT_PREVIEW_COLOR_NEAR)));
+            resolved.removeIf(waypoint -> !this.isWithinFieldOfView(layout, waypoint.relativeDegrees()));
+        } else {
+            Player player = MC.player;
+            if (player == null) {
+                return Collections.emptyList();
+            }
+            List<XaeroWaypoint> waypoints = XaeroMinimapCompat.getWaypoints();
+            if (waypoints.isEmpty()) {
+                return Collections.emptyList();
+            }
+            resolved = new ArrayList<>(waypoints.size());
+            for (XaeroWaypoint waypoint : waypoints) {
+                MarkerOrientation orientation = this.computeOrientation(player, waypoint.x(), waypoint.z(), heading);
+                if (!this.isWithinFieldOfView(layout, orientation.relativeDegrees())) {
+                    continue;
+                }
+                resolved.add(new ResolvedWaypoint(orientation.relativeDegrees(), orientation.distanceMeters(), waypoint.symbol(), this.applyOpacity(waypoint.color())));
+            }
+        }
+        // Near waypoints get drawn last, so they stay on top when waypoints overlap
+        resolved.sort(XAERO_WAYPOINTS_FAR_TO_NEAR);
+        return resolved;
+    }
+
+    private void drawXaeroWaypoints(@NotNull GuiGraphicsExtractor graphics, @NotNull CompassLayout layout, @NotNull List<ResolvedWaypoint> waypoints, @NotNull ResolvedColors colors) {
+        float size = this.computeXaeroWaypointSize(layout);
+        float radius = size / 2.0F;
+        int sizePixels = Math.max(2, Mth.ceil(size));
+        float centerY = layout.y() + layout.height() / 2.0F + this.resolveClampedFloat(this.xaeroWaypointYOffset, DEFAULT_TICK_OFFSET, MIN_TICK_OFFSET, MAX_TICK_OFFSET);
+        boolean drawSymbols = this.xaeroWaypointSymbolsEnabled;
+        for (ResolvedWaypoint waypoint : waypoints) {
+            DotBounds bounds = this.computeDotBounds(layout, this.computeScreenX(layout, waypoint.relativeDegrees()), centerY, radius, sizePixels);
+            graphics.fill(bounds.left(), bounds.top(), bounds.left() + bounds.size(), bounds.top() + bounds.size(), waypoint.color());
+            if (drawSymbols) {
+                this.drawXaeroWaypointSymbol(graphics, bounds, waypoint);
+            }
+        }
+        if (!this.xaeroWaypointLabelsEnabled) {
+            return;
+        }
+        // Labels get drawn after all waypoints, so overlapping waypoints never cover a label
+        float labelScale = this.computeBaseNumberScale(layout) * this.resolveClampedFloat(this.xaeroWaypointLabelScale, DEFAULT_TEXT_SCALE, MIN_TEXT_SCALE, MAX_TEXT_SCALE);
+        float labelXOffset = this.resolveClampedFloat(this.xaeroWaypointLabelXOffset, DEFAULT_TICK_OFFSET, MIN_TICK_OFFSET, MAX_TICK_OFFSET);
+        float labelYOffset = this.resolveClampedFloat(this.xaeroWaypointLabelYOffset, DEFAULT_TICK_OFFSET, MIN_TICK_OFFSET, MAX_TICK_OFFSET);
+        int textColor = colors.degreeNumberTextColor();
+        boolean outline = this.xaeroWaypointLabelOutlineEnabled;
+        for (ResolvedWaypoint waypoint : waypoints) {
+            String label = this.formatMarkerDistance(waypoint.distanceMeters());
+            if (label.isEmpty()) {
+                continue;
+            }
+            DotBounds bounds = this.computeDotBounds(layout, this.computeScreenX(layout, waypoint.relativeDegrees()), centerY, radius, sizePixels);
+            float labelX = bounds.left() + bounds.size() / 2.0F + labelXOffset;
+            float labelY = bounds.top() + bounds.size() + MARKER_LABEL_DOT_GAP + labelYOffset;
+            this.drawMarkerLabel(graphics, label, labelX, labelY, labelScale, textColor, outline);
+        }
+    }
+
+    private float computeXaeroWaypointSize(@NotNull CompassLayout layout) {
+        // Bigger than marker dots by default, so the waypoint symbol fits in with the normal font size on a default-sized compass
+        float baseSize = Mth.clamp(layout.height() * XAERO_WAYPOINT_BASE_SIZE_FACTOR, XAERO_WAYPOINT_BASE_SIZE_MIN, XAERO_WAYPOINT_BASE_SIZE_MAX);
+        return Mth.clamp(baseSize * this.resolveDotScale(this.xaeroWaypointScale), MIN_SCALED_DOT_DIAMETER, MAX_SCALED_DOT_DIAMETER);
+    }
+
+    private void drawXaeroWaypointSymbol(@NotNull GuiGraphicsExtractor graphics, @NotNull DotBounds bounds, @NotNull ResolvedWaypoint waypoint) {
+        String symbol = waypoint.symbol();
+        if (symbol.isEmpty()) {
+            return;
+        }
+        Font font = MC.font;
+        // The font adds 1px of spacing after the last character, which is not part of the visible glyphs
+        int glyphWidth = font.width(symbol) - 1;
+        if (glyphWidth <= 0) {
+            return;
+        }
+        int padding = Math.max(1, Mth.floor(bounds.size() * XAERO_WAYPOINT_SYMBOL_PADDING_FACTOR));
+        float available = bounds.size() - padding * 2.0F;
+        if (available <= 0.0F) {
+            return;
+        }
+        float scale = Math.min(available / XAERO_WAYPOINT_SYMBOL_GLYPH_HEIGHT, available / glyphWidth);
+        // drawScaledCenteredString centers the whole text line, which has 1px of spacing on the right and 2px of empty rows
+        // at the bottom, so the center gets shifted by these parts to center the visible glyphs in the waypoint
+        float centerX = bounds.left() + bounds.size() / 2.0F + scale * 0.5F;
+        float centerY = bounds.top() + bounds.size() / 2.0F + scale;
+        this.drawScaledCenteredString(graphics, symbol, centerX, centerY, scale, this.applyOpacity(computeXaeroWaypointSymbolColor(waypoint.color())), false);
+    }
+
+    private static int computeXaeroWaypointSymbolColor(int waypointColor) {
+        int red = (waypointColor >> 16) & 0xFF;
+        int green = (waypointColor >> 8) & 0xFF;
+        int blue = waypointColor & 0xFF;
+        // Perceived brightness (ITU-R BT.601), so bright waypoint colors like yellow or white get a dark symbol that stays readable
+        int brightness = (red * 299 + green * 587 + blue * 114) / 1000;
+        return (brightness > XAERO_WAYPOINT_SYMBOL_DARK_TEXT_THRESHOLD) ? XAERO_WAYPOINT_SYMBOL_DARK_COLOR : XAERO_WAYPOINT_SYMBOL_LIGHT_COLOR;
+    }
+
     public @NotNull List<MarkerData> getMarkers() {
         return MarkerStorage.getMarkers(this.getMarkerGroupKey());
     }
@@ -1322,8 +1459,12 @@ public class CompassElement extends AbstractElement {
     }
 
     private MarkerOrientation computeMarkerOrientation(@NotNull Player player, @NotNull MarkerData marker, float headingDegrees) {
-        double dx = marker.getResolvedMarkerPosX() - player.getX();
-        double dz = marker.getResolvedMarkerPosZ() - player.getZ();
+        return this.computeOrientation(player, marker.getResolvedMarkerPosX(), marker.getResolvedMarkerPosZ(), headingDegrees);
+    }
+
+    private MarkerOrientation computeOrientation(@NotNull Player player, double targetX, double targetZ, float headingDegrees) {
+        double dx = targetX - player.getX();
+        double dz = targetZ - player.getZ();
         double distanceSq = dx * dx + dz * dz;
         float distanceMeters = (distanceSq <= 1.0E-6D) ? 0.0F : (float) Math.sqrt(distanceSq);
         float relative = 0.0F;
@@ -1416,6 +1557,9 @@ public class CompassElement extends AbstractElement {
     }
 
     private record DotBounds(int left, int top, int size) {
+    }
+
+    private record ResolvedWaypoint(float relativeDegrees, float distanceMeters, @NotNull String symbol, int color) {
     }
 
     private record TextureHandle(Identifier location, int width, int height, @NotNull AspectRatio aspectRatio) {

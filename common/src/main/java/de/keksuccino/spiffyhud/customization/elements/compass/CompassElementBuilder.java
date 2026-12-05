@@ -135,6 +135,15 @@ public class CompassElementBuilder extends ElementBuilder<CompassElement, Compas
         element.passiveDotsRange = Objects.requireNonNullElse(serialized.getValue("passive_dots_range"), element.passiveDotsRange);
         element.hostileDotsShowHeads = deserializeBoolean(element.hostileDotsShowHeads, serialized.getValue("hostile_dots_heads_enabled"));
         element.passiveDotsShowHeads = deserializeBoolean(element.passiveDotsShowHeads, serialized.getValue("passive_dots_heads_enabled"));
+        element.xaeroWaypointsEnabled = deserializeBoolean(element.xaeroWaypointsEnabled, serialized.getValue("xaero_waypoints_enabled"));
+        element.xaeroWaypointSymbolsEnabled = deserializeBoolean(element.xaeroWaypointSymbolsEnabled, serialized.getValue("xaero_waypoint_symbols_enabled"));
+        element.xaeroWaypointScale = Objects.requireNonNullElse(serialized.getValue("xaero_waypoint_scale"), element.xaeroWaypointScale);
+        element.xaeroWaypointYOffset = Objects.requireNonNullElse(serialized.getValue("xaero_waypoint_y_offset"), element.xaeroWaypointYOffset);
+        element.xaeroWaypointLabelsEnabled = deserializeBoolean(element.xaeroWaypointLabelsEnabled, serialized.getValue("xaero_waypoint_labels_enabled"));
+        element.xaeroWaypointLabelOutlineEnabled = deserializeBoolean(element.xaeroWaypointLabelOutlineEnabled, serialized.getValue("xaero_waypoint_label_outline_enabled"));
+        element.xaeroWaypointLabelScale = Objects.requireNonNullElse(serialized.getValue("xaero_waypoint_label_scale"), element.xaeroWaypointLabelScale);
+        element.xaeroWaypointLabelXOffset = Objects.requireNonNullElse(serialized.getValue("xaero_waypoint_label_x_offset"), element.xaeroWaypointLabelXOffset);
+        element.xaeroWaypointLabelYOffset = Objects.requireNonNullElse(serialized.getValue("xaero_waypoint_label_y_offset"), element.xaeroWaypointLabelYOffset);
 
         return element;
     }
@@ -260,6 +269,15 @@ public class CompassElementBuilder extends ElementBuilder<CompassElement, Compas
         serializeTo.putProperty("passive_dots_range", element.passiveDotsRange);
         serializeTo.putProperty("hostile_dots_heads_enabled", Boolean.toString(element.hostileDotsShowHeads));
         serializeTo.putProperty("passive_dots_heads_enabled", Boolean.toString(element.passiveDotsShowHeads));
+        serializeTo.putProperty("xaero_waypoints_enabled", Boolean.toString(element.xaeroWaypointsEnabled));
+        serializeTo.putProperty("xaero_waypoint_symbols_enabled", Boolean.toString(element.xaeroWaypointSymbolsEnabled));
+        serializeTo.putProperty("xaero_waypoint_scale", element.xaeroWaypointScale);
+        serializeTo.putProperty("xaero_waypoint_y_offset", element.xaeroWaypointYOffset);
+        serializeTo.putProperty("xaero_waypoint_labels_enabled", Boolean.toString(element.xaeroWaypointLabelsEnabled));
+        serializeTo.putProperty("xaero_waypoint_label_outline_enabled", Boolean.toString(element.xaeroWaypointLabelOutlineEnabled));
+        serializeTo.putProperty("xaero_waypoint_label_scale", element.xaeroWaypointLabelScale);
+        serializeTo.putProperty("xaero_waypoint_label_x_offset", element.xaeroWaypointLabelXOffset);
+        serializeTo.putProperty("xaero_waypoint_label_y_offset", element.xaeroWaypointLabelYOffset);
         return serializeTo;
     }
 
