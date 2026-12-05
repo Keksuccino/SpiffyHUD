@@ -3,6 +3,8 @@ package de.keksuccino.spiffyhud.customization.elements.minimap;
 import de.keksuccino.fancymenu.util.properties.Property;
 import de.keksuccino.fancymenu.util.resource.ResourceSupplier;
 import de.keksuccino.fancymenu.util.resource.resources.texture.ITexture;
+import de.keksuccino.spiffyhud.compat.xaerominimap.XaeroMinimapCompat;
+import de.keksuccino.spiffyhud.compat.xaerominimap.XaeroWaypoint;
 import de.keksuccino.spiffyhud.util.death.DeathPointStorage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -16,6 +18,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -37,6 +41,13 @@ final class MinimapRenderer {
     private static final double[][] DEMO_PASSIVE = {{-11.5D, -18.5D}, {19.5D, 21.5D}, {24.5D, 15.5D}};
     private static final double[][] DEMO_PLAYERS = {{-26.5D, -4.5D}};
     private static final double[] DEMO_DEATH_POINT = {6.5D, 26.5D};
+    /** Waypoints of Xaero's Minimap for minimaps without a world, while Xaero's Minimap is installed. The second one is far away, so it sticks to the edge. */
+    private static final List<XaeroWaypoint> DEMO_XAERO_WAYPOINTS = List.of(new XaeroWaypoint(-14.5D, 12.5D, "A", 0xFF55FF55), new XaeroWaypoint(-207.5D, -119.5D, "B", 0xFFFFAA00));
+    private static final int XAERO_WAYPOINT_MIN_INNER_WIDTH = 7;
+    private static final int XAERO_WAYPOINT_INNER_HEIGHT = 9;
+    /** The shade and the highlight of waypoints match the 'M' and 'H' pixels of the icons in {@link MinimapIconAtlas}. */
+    private static final int XAERO_WAYPOINT_SHADE = 0xB4;
+    private static final int XAERO_WAYPOINT_HIGHLIGHT = 0x99FFFFFF;
 
     private MinimapRenderer() {
     }
@@ -108,7 +119,11 @@ final class MinimapRenderer {
             if (location != null) blit(graphics, location, x, y, 0.0F, 0.0F, width, height, width, height, colors.white());
         }
 
-        // Markers and the death point stay visible at the edge of the map when they are farther away than the map reaches
+        // Waypoints, markers and the death point stay visible at the edge of the map when they are farther away than the map reaches.
+        // Waypoints of Xaero's Minimap come first, so the markers and the death point of the layout stay on top of them.
+        if (element.showXaeroWaypoints.getBoolean()) {
+            drawXaeroWaypoints(graphics, art, view, live, design != MinimapDesign.VANILLA, colors, iconScale, opacity);
+        }
         if (element.showWorldMarkers.getBoolean()) {
             element.pointsOfInterest.refreshMarkers(element.getMarkerGroupKey(), DEFAULT_MARKER_COLOR);
             for (MinimapPointsOfInterest.Marker marker : element.pointsOfInterest.markers) {
@@ -168,6 +183,72 @@ final class MinimapRenderer {
         DeathPointStorage.StoredDeathPoint point = DeathPointStorage.get();
         if ((point == null) || !point.dimensionMatches(level)) return null;
         return new double[]{point.getX(), point.getZ()};
+    }
+
+    /**
+     * Draws the waypoints of Xaero's Minimap the way Xaero's Minimap shows them: a box in the waypoint color with the symbol of the waypoint in it.
+     * Far waypoints get drawn first, so near ones are on top where they overlap.
+     */
+    private static void drawXaeroWaypoints(@NotNull GuiGraphicsExtractor graphics, @NotNull MinimapFrameArt art, @NotNull MinimapView view, boolean live, boolean roundCorners, @NotNull Colors colors, float iconScale, float opacity) {
+        if (!XaeroMinimapCompat.isLoaded()) return;
+        List<XaeroWaypoint> waypoints = live ? XaeroMinimapCompat.getWaypoints() : DEMO_XAERO_WAYPOINTS;
+        if (waypoints.isEmpty()) return;
+        List<XaeroWaypoint> farToNear = new ArrayList<>(waypoints);
+        farToNear.sort(Comparator.comparingDouble((XaeroWaypoint waypoint) -> distanceSquared(view, waypoint)).reversed());
+        Font font = Minecraft.getInstance().font;
+        for (XaeroWaypoint waypoint : farToNear) {
+            drawXaeroWaypoint(graphics, font, art, view, waypoint, roundCorners, colors, iconScale, opacity);
+        }
+    }
+
+    private static double distanceSquared(@NotNull MinimapView view, @NotNull XaeroWaypoint waypoint) {
+        double offsetX = waypoint.x() - view.worldX;
+        double offsetZ = waypoint.z() - view.worldZ;
+        return offsetX * offsetX + offsetZ * offsetZ;
+    }
+
+    private static void drawXaeroWaypoint(@NotNull GuiGraphicsExtractor graphics, @NotNull Font font, @NotNull MinimapFrameArt art, @NotNull MinimapView view, @NotNull XaeroWaypoint waypoint, boolean roundCorners, @NotNull Colors colors, float iconScale, float opacity) {
+        String symbol = waypoint.symbol();
+        // Glyphs are 7 pixels high and have one pixel of spacing on their right, which does not count for centering
+        int glyphWidth = symbol.isEmpty() ? 0 : Math.max(0, font.width(symbol) - 1);
+        // Like the direction badges, the box leaves one pixel of room around the glyphs inside its outline, and longer symbols make it wider
+        int width = Math.max(XAERO_WAYPOINT_MIN_INNER_WIDTH, glyphWidth + 2) + 2;
+        int height = XAERO_WAYPOINT_INNER_HEIGHT + 2;
+        float offsetX = view.toScreenX(waypoint.x(), waypoint.z()) - view.centerX;
+        float offsetY = view.toScreenY(waypoint.x(), waypoint.z()) - view.centerY;
+        float[] clamped = art.clampToMapEdge(offsetX, offsetY, Math.max(width, height) * iconScale / 2.0F);
+        int outline = colors.frameOutline();
+        var pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(snap(view.centerX + clamped[0] - width * iconScale / 2.0F), snap(view.centerY + clamped[1] - height * iconScale / 2.0F));
+        pose.scale(iconScale, iconScale);
+        if (roundCorners) {
+            // Designs with round dots leave the corners of the outline out
+            graphics.fill(1, 0, width - 1, 1, outline);
+            graphics.fill(1, height - 1, width - 1, height, outline);
+            graphics.fill(0, 1, 1, height - 1, outline);
+            graphics.fill(width - 1, 1, width, height - 1, outline);
+        } else {
+            graphics.fill(0, 0, width, height, outline);
+        }
+        // Shaded like the other icons: a highlight in the top left corner and a darker right and bottom edge
+        int shade = applyOpacity(multiplyRgb(waypoint.color(), XAERO_WAYPOINT_SHADE), opacity);
+        graphics.fill(1, 1, width - 1, height - 1, applyOpacity(waypoint.color(), opacity));
+        graphics.fill(width - 2, 2, width - 1, height - 1, shade);
+        graphics.fill(1, height - 2, width - 2, height - 1, shade);
+        graphics.fill(1, 1, 2, 2, applyOpacity(XAERO_WAYPOINT_HIGHLIGHT, opacity));
+        if (glyphWidth > 0) {
+            pose.translate(1 + Math.round((width - 2 - glyphWidth) / 2.0F), 2);
+            graphics.text(font, symbol, 0, 0, applyOpacity(XaeroWaypoint.getSymbolColor(waypoint.color()), opacity), false);
+        }
+        pose.popMatrix();
+    }
+
+    private static int multiplyRgb(int argb, int factor) {
+        int red = ((argb >> 16) & 0xFF) * factor / 0xFF;
+        int green = ((argb >> 8) & 0xFF) * factor / 0xFF;
+        int blue = (argb & 0xFF) * factor / 0xFF;
+        return (argb & 0xFF000000) | (red << 16) | (green << 8) | blue;
     }
 
     private static void drawCardinalDirections(@NotNull GuiGraphicsExtractor graphics, @NotNull MinimapElement element, @NotNull MinimapTextures.IconTexture icons, @NotNull MinimapFrameArt art, @NotNull MinimapView view, int x, int y, @NotNull Colors colors, float iconScale) {
