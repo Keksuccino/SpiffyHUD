@@ -7,6 +7,7 @@ import de.keksuccino.fancymenu.platform.Services;
 import de.keksuccino.fancymenu.util.event.acara.EventHandler;
 import de.keksuccino.fancymenu.util.event.acara.EventListener;
 import de.keksuccino.spiffyhud.customization.marker.MarkerStorage;
+import de.keksuccino.spiffyhud.networking.SpiffyServerTracker;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -33,7 +34,8 @@ public class MarkerCommandSuggestionsPacketCodec extends PacketCodec<MarkerComma
         }
         try {
             Screen current = Minecraft.getInstance().screen;
-            if (current instanceof ChatScreen && current != lastScreen) {
+            // Only servers with SpiffyHUD have the marker command
+            if (current instanceof ChatScreen && current != lastScreen && SpiffyServerTracker.INSTANCE.isConnectedToSpiffyServer()) {
                 MarkerCommandSuggestionsPacket packet = new MarkerCommandSuggestionsPacket();
                 packet.groupSuggestions = getMarkerGroups();
                 PacketHandler.sendToServer(packet);
