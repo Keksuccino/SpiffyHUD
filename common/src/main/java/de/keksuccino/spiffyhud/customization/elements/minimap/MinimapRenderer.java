@@ -7,7 +7,9 @@ import de.keksuccino.fancymenu.util.resource.ResourceSupplier;
 import de.keksuccino.fancymenu.util.resource.resources.texture.ITexture;
 import de.keksuccino.spiffyhud.compat.xaerominimap.XaeroMinimapCompat;
 import de.keksuccino.spiffyhud.compat.xaerominimap.XaeroWaypoint;
+import de.keksuccino.spiffyhud.compat.xaerominimap.XaeroWaypointBox;
 import de.keksuccino.spiffyhud.util.death.DeathPointStorage;
+import de.keksuccino.spiffyhud.util.rendering.SpiffyRenderUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import de.keksuccino.fancymenu.util.rendering.gui.GuiGraphics;
@@ -44,11 +46,6 @@ final class MinimapRenderer {
     private static final double[] DEMO_DEATH_POINT = {6.5D, 26.5D};
     /** Waypoints of Xaero's Minimap for minimaps without a world, while Xaero's Minimap is installed. The second one is far away, so it sticks to the edge. */
     private static final List<XaeroWaypoint> DEMO_XAERO_WAYPOINTS = List.of(new XaeroWaypoint(-14.5D, 12.5D, "A", 0xFF55FF55), new XaeroWaypoint(-207.5D, -119.5D, "B", 0xFFFFAA00));
-    private static final int XAERO_WAYPOINT_MIN_INNER_WIDTH = 7;
-    private static final int XAERO_WAYPOINT_INNER_HEIGHT = 9;
-    /** The shade and the highlight of waypoints match the 'M' and 'H' pixels of the icons in {@link MinimapIconAtlas}. */
-    private static final int XAERO_WAYPOINT_SHADE = 0xB4;
-    private static final int XAERO_WAYPOINT_HIGHLIGHT = 0x99FFFFFF;
 
     private MinimapRenderer() {
     }
@@ -95,7 +92,7 @@ final class MinimapRenderer {
         MinimapTerrainCache.INSTANCE.request(radiusBlocks);
         MinimapTerrainCache.INSTANCE.prepareTexture();
 
-        blitLayer(graphics, frame, MinimapFrameArt.LAYER_BACKGROUND, x, y, colors.mapBackground());
+        frame.blitLayer(graphics, MinimapFrameArt.LAYER_BACKGROUND, x, y, colors.mapBackground());
         float[] quads = view.buildTerrainQuads(art, x, y, MinimapTerrainCache.SIZE, MinimapView.toTextureCoordinate(worldX, MinimapTerrainCache.SIZE), MinimapView.toTextureCoordinate(worldZ, MinimapTerrainCache.SIZE));
         MinimapMapDrawer.drawTerrain(graphics, quads, x, y, width, height, colors.mapTint());
 
@@ -113,19 +110,19 @@ final class MinimapRenderer {
         }
 
         if (paintFrame) {
-            blitLayer(graphics, frame, MinimapFrameArt.LAYER_BODY, x, y, colors.frame());
-            blitLayer(graphics, frame, MinimapFrameArt.LAYER_SHADE, x, y, colors.white());
-            blitLayer(graphics, frame, MinimapFrameArt.LAYER_OUTLINE, x, y, colors.frameOutline());
-            blitLayer(graphics, frame, MinimapFrameArt.LAYER_DETAIL, x, y, colors.frameDetail());
+            frame.blitLayer(graphics, MinimapFrameArt.LAYER_BODY, x, y, colors.frame());
+            frame.blitLayer(graphics, MinimapFrameArt.LAYER_SHADE, x, y, colors.white());
+            frame.blitLayer(graphics, MinimapFrameArt.LAYER_OUTLINE, x, y, colors.frameOutline());
+            frame.blitLayer(graphics, MinimapFrameArt.LAYER_DETAIL, x, y, colors.frameDetail());
         } else {
             ResourceLocation location = customFrame.getResourceLocation();
-            if (location != null) blit(graphics, location, x, y, 0.0F, 0.0F, width, height, width, height, colors.white());
+            if (location != null) MinimapTextures.blit(graphics, location, x, y, 0.0F, 0.0F, width, height, width, height, colors.white());
         }
 
         // Waypoints, markers and the death point stay visible at the edge of the map when they are farther away than the map reaches.
         // Waypoints of Xaero's Minimap come first, so the markers and the death point of the layout stay on top of them.
         if (element.showXaeroWaypoints.getBoolean()) {
-            drawXaeroWaypoints(graphics, art, view, live, design != MinimapDesign.VANILLA, colors, iconScale, opacity);
+            drawXaeroWaypoints(graphics, art, view, live, design.hasRoundIcons(), colors, iconScale, opacity);
         }
         if (element.showWorldMarkers.getBoolean()) {
             element.pointsOfInterest.refreshMarkers(element.getMarkerGroupKey(), DEFAULT_MARKER_COLOR);
@@ -211,47 +208,17 @@ final class MinimapRenderer {
     }
 
     private static void drawXaeroWaypoint(@NotNull GuiGraphics graphics, @NotNull Font font, @NotNull MinimapFrameArt art, @NotNull MinimapView view, @NotNull XaeroWaypoint waypoint, boolean roundCorners, @NotNull Colors colors, float iconScale, float opacity) {
-        String symbol = waypoint.symbol();
-        // Glyphs are 7 pixels high and have one pixel of spacing on their right, which does not count for centering
-        int glyphWidth = symbol.isEmpty() ? 0 : Math.max(0, font.width(symbol) - 1);
-        // Like the direction badges, the box leaves one pixel of room around the glyphs inside its outline, and longer symbols make it wider
-        int width = Math.max(XAERO_WAYPOINT_MIN_INNER_WIDTH, glyphWidth + 2) + 2;
-        int height = XAERO_WAYPOINT_INNER_HEIGHT + 2;
+        int width = XaeroWaypointBox.getWidth(font, waypoint.symbol());
+        int height = XaeroWaypointBox.HEIGHT;
         float offsetX = view.toScreenX(waypoint.x(), waypoint.z()) - view.centerX;
         float offsetY = view.toScreenY(waypoint.x(), waypoint.z()) - view.centerY;
         float[] clamped = art.clampToMapEdge(offsetX, offsetY, Math.max(width, height) * iconScale / 2.0F);
-        int outline = colors.frameOutline();
         var pose = graphics.pose();
         pose.pushPose();
-        pose.translate(snap(view.centerX + clamped[0] - width * iconScale / 2.0F), snap(view.centerY + clamped[1] - height * iconScale / 2.0F), 0.0F);
+        pose.translate(SpiffyRenderUtils.snapToPixel(view.centerX + clamped[0] - width * iconScale / 2.0F), SpiffyRenderUtils.snapToPixel(view.centerY + clamped[1] - height * iconScale / 2.0F), 0.0F);
         pose.scale(iconScale, iconScale, 1.0F);
-        if (roundCorners) {
-            // Designs with round dots leave the corners of the outline out
-            graphics.fill(1, 0, width - 1, 1, outline);
-            graphics.fill(1, height - 1, width - 1, height, outline);
-            graphics.fill(0, 1, 1, height - 1, outline);
-            graphics.fill(width - 1, 1, width, height - 1, outline);
-        } else {
-            graphics.fill(0, 0, width, height, outline);
-        }
-        // Shaded like the other icons: a highlight in the top left corner and a darker right and bottom edge
-        int shade = applyOpacity(multiplyRgb(waypoint.color(), XAERO_WAYPOINT_SHADE), opacity);
-        graphics.fill(1, 1, width - 1, height - 1, applyOpacity(waypoint.color(), opacity));
-        graphics.fill(width - 2, 2, width - 1, height - 1, shade);
-        graphics.fill(1, height - 2, width - 2, height - 1, shade);
-        graphics.fill(1, 1, 2, 2, applyOpacity(XAERO_WAYPOINT_HIGHLIGHT, opacity));
-        if (glyphWidth > 0) {
-            pose.translate(1 + Math.round((width - 2 - glyphWidth) / 2.0F), 2, 0.0F);
-            graphics.drawString(font, symbol, 0, 0, applyOpacity(XaeroWaypoint.getSymbolColor(waypoint.color()), opacity), false);
-        }
+        XaeroWaypointBox.draw(graphics, font, waypoint.symbol(), waypoint.color(), colors.frameOutline(), roundCorners, opacity);
         pose.popPose();
-    }
-
-    private static int multiplyRgb(int argb, int factor) {
-        int red = ((argb >> 16) & 0xFF) * factor / 0xFF;
-        int green = ((argb >> 8) & 0xFF) * factor / 0xFF;
-        int blue = (argb & 0xFF) * factor / 0xFF;
-        return (argb & 0xFF000000) | (red << 16) | (green << 8) | blue;
     }
 
     private static void drawCardinalDirections(@NotNull GuiGraphics graphics, @NotNull MinimapElement element, @NotNull MinimapTextures.IconTexture icons, @NotNull MinimapFrameArt art, @NotNull MinimapView view, int x, int y, @NotNull Colors colors, float iconScale) {
@@ -268,16 +235,16 @@ final class MinimapRenderer {
             float[] point = art.pointOnFrame(screenDirection[0], screenDirection[1]);
             float centerX = x + art.getMapCenterX() + point[0];
             float centerY = y + art.getMapCenterY() + point[1];
-            float left = snap(centerX - badgeWidth * iconScale / 2.0F);
-            float top = snap(centerY - badgeHeight * iconScale / 2.0F);
+            float left = SpiffyRenderUtils.snapToPixel(centerX - badgeWidth * iconScale / 2.0F);
+            float top = SpiffyRenderUtils.snapToPixel(centerY - badgeHeight * iconScale / 2.0F);
             var pose = graphics.pose();
             pose.pushPose();
             pose.translate(left, top, 0.0F);
             pose.scale(iconScale, iconScale, 1.0F);
-            blitIconLayer(graphics, icons, MinimapIconAtlas.Icon.BADGE, MinimapIconAtlas.LAYER_INTERIOR, colors.badgeInterior());
-            blitIconLayer(graphics, icons, MinimapIconAtlas.Icon.BADGE, MinimapIconAtlas.LAYER_FILL, north ? colors.frameDetail() : colors.frame());
-            blitIconLayer(graphics, icons, MinimapIconAtlas.Icon.BADGE, MinimapIconAtlas.LAYER_SHADE, colors.white());
-            blitIconLayer(graphics, icons, MinimapIconAtlas.Icon.BADGE, MinimapIconAtlas.LAYER_OUTLINE, colors.frameOutline());
+            icons.blitLayer(graphics, MinimapIconAtlas.Icon.BADGE, MinimapIconAtlas.LAYER_INTERIOR, 0, 0, colors.badgeInterior());
+            icons.blitLayer(graphics, MinimapIconAtlas.Icon.BADGE, MinimapIconAtlas.LAYER_FILL, 0, 0, north ? colors.frameDetail() : colors.frame());
+            icons.blitLayer(graphics, MinimapIconAtlas.Icon.BADGE, MinimapIconAtlas.LAYER_SHADE, 0, 0, colors.white());
+            icons.blitLayer(graphics, MinimapIconAtlas.Icon.BADGE, MinimapIconAtlas.LAYER_OUTLINE, 0, 0, colors.frameOutline());
             String letter = I18n.get("spiffyhud.elements.minimap.direction." + DIRECTION_KEYS[direction]);
             // Glyphs are 7 pixels high and have one pixel of spacing on their right, which does not count for centering
             pose.translate(Math.round((badgeWidth - (font.width(letter) - 1)) / 2.0F), Math.round((badgeHeight - 7) / 2.0F), 0.0F);
@@ -294,52 +261,23 @@ final class MinimapRenderer {
         var pose = graphics.pose();
         pose.pushPose();
         if (Math.abs(rotationDegrees) > 0.01F) {
-            pose.translate(snap(centerX), snap(centerY), 0.0F);
+            pose.translate(SpiffyRenderUtils.snapToPixel(centerX), SpiffyRenderUtils.snapToPixel(centerY), 0.0F);
             pose.mulPose(Vector3f.ZP.rotationDegrees(rotationDegrees));
             pose.scale(scale, scale, 1.0F);
             pose.translate(-width / 2.0F, -height / 2.0F, 0.0F);
         } else {
-            pose.translate(snap(centerX - width * scale / 2.0F), snap(centerY - height * scale / 2.0F), 0.0F);
+            pose.translate(SpiffyRenderUtils.snapToPixel(centerX - width * scale / 2.0F), SpiffyRenderUtils.snapToPixel(centerY - height * scale / 2.0F), 0.0F);
             pose.scale(scale, scale, 1.0F);
         }
         ResourceLocation customLocation = (custom != null) ? custom.getResourceLocation() : null;
         if (customLocation != null) {
             // Custom icons fill the square of the icon they replace and keep their own colors
             int size = Math.max(width, height);
-            blit(graphics, customLocation, (width - size) / 2, (height - size) / 2, 0.0F, 0.0F, size, size, size, size, colors.white());
+            MinimapTextures.blit(graphics, customLocation, (width - size) / 2, (height - size) / 2, 0.0F, 0.0F, size, size, size, size, colors.white());
         } else {
-            blitIconLayer(graphics, icons, icon, MinimapIconAtlas.LAYER_FILL, color);
-            blitIconLayer(graphics, icons, icon, MinimapIconAtlas.LAYER_SHADE, colors.white());
-            blitIconLayer(graphics, icons, icon, MinimapIconAtlas.LAYER_OUTLINE, colors.frameOutline());
+            icons.blitIcon(graphics, icon, 0, 0, color, colors.frameOutline(), colors.white());
         }
         pose.popPose();
-    }
-
-    private static void blitIconLayer(@NotNull GuiGraphics graphics, @NotNull MinimapTextures.IconTexture icons, @NotNull MinimapIconAtlas.Icon icon, int layer, int color) {
-        if ((color >>> 24) == 0) return;
-        MinimapIconAtlas atlas = icons.atlas();
-        blit(graphics, icons.location(), 0, 0, MinimapIconAtlas.getU(layer), MinimapIconAtlas.getV(icon), atlas.getIconWidth(icon), atlas.getIconHeight(icon), MinimapIconAtlas.WIDTH, MinimapIconAtlas.HEIGHT, color);
-    }
-
-    private static void blitLayer(@NotNull GuiGraphics graphics, @NotNull MinimapTextures.FrameTexture frame, int layer, int x, int y, int color) {
-        if ((color >>> 24) == 0) return;
-        MinimapFrameArt art = frame.art();
-        blit(graphics, frame.location(), x, y, 0.0F, (float) (layer * art.height), art.width, art.height, art.width, art.height * MinimapFrameArt.LAYER_COUNT, color);
-    }
-
-    private static void blit(@NotNull GuiGraphics graphics, @NotNull ResourceLocation location, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight, int color) {
-        graphics.setColor(((color >> 16) & 0xFF) / 255.0F, ((color >> 8) & 0xFF) / 255.0F, (color & 0xFF) / 255.0F, (color >>> 24) / 255.0F);
-        graphics.blit(location, x, y, u, v, width, height, textureWidth, textureHeight);
-        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-    }
-
-    /**
-     * Moves a GUI position to the closest real pixel of the screen, so pixel art icons that move over the map keep all their pixels the same size.
-     */
-    private static float snap(float guiPosition) {
-        float scale = (float) Minecraft.getInstance().getWindow().getGuiScale();
-        if (scale <= 0.0F) return guiPosition;
-        return Math.round(guiPosition * scale) / scale;
     }
 
     @Nullable
