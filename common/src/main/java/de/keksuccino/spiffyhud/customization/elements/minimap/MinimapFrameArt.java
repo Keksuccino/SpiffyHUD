@@ -1,6 +1,7 @@
 package de.keksuccino.spiffyhud.customization.elements.minimap;
 
 import org.jetbrains.annotations.NotNull;
+import java.util.Arrays;
 
 /**
  * The pixel art of the frame of a minimap with a specific size, shape and design, plus the mask of the map area inside the frame.<br><br>
@@ -40,6 +41,11 @@ public final class MinimapFrameArt {
     public final int @NotNull [] spanStart;
     /** The pixel after the last pixel of the map area per row. */
     public final int @NotNull [] spanEnd;
+    /**
+     * The map area as rectangles, 4 numbers each: left, top, right and bottom, relative to the top-left corner of the art.
+     * Rows next to each other with the same span share one rectangle, so a rectangular map area is one rectangle and a circle is about one per row.
+     */
+    public final int @NotNull [] mapRectangles;
 
     private final int[] depth;
     private final boolean[] mapMask;
@@ -68,6 +74,61 @@ public final class MinimapFrameArt {
             this.spanStart[y] = Math.max(0, start);
             this.spanEnd[y] = Math.max(0, end);
         }
+        this.mapRectangles = this.mergeSpans();
+    }
+
+    private int @NotNull [] mergeSpans() {
+        int[] rectangles = new int[4 * Math.max(1, this.height)];
+        int count = 0;
+        int y = 0;
+        while (y < this.height) {
+            int start = this.spanStart[y];
+            int end = this.spanEnd[y];
+            if (end <= start) {
+                y++;
+                continue;
+            }
+            int rowEnd = y + 1;
+            while ((rowEnd < this.height) && (this.spanStart[rowEnd] == start) && (this.spanEnd[rowEnd] == end)) rowEnd++;
+            rectangles[count * 4] = start;
+            rectangles[count * 4 + 1] = y;
+            rectangles[count * 4 + 2] = end;
+            rectangles[count * 4 + 3] = rowEnd;
+            count++;
+            y = rowEnd;
+        }
+        return Arrays.copyOf(rectangles, count * 4);
+    }
+
+    /**
+     * Builds quads that cover exactly the map area, with texture coordinates that stretch a texture over the whole art.
+     * They draw custom map background textures in the shape of the map.
+     *
+     * @param originX The GUI position of the left edge of the art.
+     * @param originY The GUI position of the top edge of the art.
+     * @return 12 numbers per quad: the left, top, right and bottom edge, followed by U and V of the corners top-left, bottom-left, bottom-right and top-right.
+     */
+    public float @NotNull [] buildBackgroundQuads(float originX, float originY) {
+        float[] quads = new float[this.mapRectangles.length * 3];
+        for (int r = 0, o = 0; r < this.mapRectangles.length; r += 4, o += 12) {
+            float u0 = this.mapRectangles[r] / (float) this.width;
+            float v0 = this.mapRectangles[r + 1] / (float) this.height;
+            float u1 = this.mapRectangles[r + 2] / (float) this.width;
+            float v1 = this.mapRectangles[r + 3] / (float) this.height;
+            quads[o] = originX + this.mapRectangles[r];
+            quads[o + 1] = originY + this.mapRectangles[r + 1];
+            quads[o + 2] = originX + this.mapRectangles[r + 2];
+            quads[o + 3] = originY + this.mapRectangles[r + 3];
+            quads[o + 4] = u0;
+            quads[o + 5] = v0;
+            quads[o + 6] = u0;
+            quads[o + 7] = v1;
+            quads[o + 8] = u1;
+            quads[o + 9] = v1;
+            quads[o + 10] = u1;
+            quads[o + 11] = v0;
+        }
+        return quads;
     }
 
     /**

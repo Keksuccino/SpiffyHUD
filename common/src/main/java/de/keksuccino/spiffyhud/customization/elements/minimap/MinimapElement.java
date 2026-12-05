@@ -52,6 +52,10 @@ public class MinimapElement extends AbstractElement {
     public final Property<ResourceSupplier<ITexture>> passiveMobsTexture = putProperty(Property.resourceSupplierProperty(ITexture.class, "passive_mobs_texture", null, "spiffyhud.elements.minimap.passive_mobs_texture", true, true, true, null));
     public final Property<ResourceSupplier<ITexture>> playersTexture = putProperty(Property.resourceSupplierProperty(ITexture.class, "players_texture", null, "spiffyhud.elements.minimap.players_texture", true, true, true, null));
     public final Property<ResourceSupplier<ITexture>> deathPointTexture = putProperty(Property.resourceSupplierProperty(ITexture.class, "death_point_texture", null, "spiffyhud.elements.minimap.death_point_texture", true, true, true, null));
+    public final Property<ResourceSupplier<ITexture>> mapBackgroundTexture = putProperty(Property.resourceSupplierProperty(ITexture.class, "map_background_texture", null, "spiffyhud.elements.minimap.map_background_texture", true, true, true, null));
+    public final Property<ResourceSupplier<ITexture>> directionBadgeTexture = putProperty(Property.resourceSupplierProperty(ITexture.class, "direction_badge_texture", null, "spiffyhud.elements.minimap.direction_badge_texture", true, true, true, null));
+    /** Replaces the badge of north. Without it, north uses {@link #directionBadgeTexture}. */
+    public final Property<ResourceSupplier<ITexture>> northBadgeTexture = putProperty(Property.resourceSupplierProperty(ITexture.class, "north_badge_texture", null, "spiffyhud.elements.minimap.north_badge_texture", true, true, true, null));
 
     /** The color properties a design gives values, with the value each design has for them. */
     private final List<DesignColor> designColors = List.of(
