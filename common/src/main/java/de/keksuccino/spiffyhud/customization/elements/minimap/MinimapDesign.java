@@ -39,6 +39,13 @@ public enum MinimapDesign {
     }
 
     /**
+     * If the dots of the design are round, which also leaves the corners of the outline of waypoints out.
+     */
+    public boolean hasRoundIcons() {
+        return this != VANILLA;
+    }
+
+    /**
      * The colors of a design as hex strings in the {@code #RRGGBB} or {@code #RRGGBBAA} format FancyMenu uses.
      */
     public record Palette(@NotNull String frame, @NotNull String frameOutline, @NotNull String frameDetail, @NotNull String mapBackground, @NotNull String mapTint, @NotNull String playerArrow, @NotNull String north, @NotNull String directions, @NotNull String hostileMobs, @NotNull String passiveMobs, @NotNull String players, @NotNull String deathPoint) {

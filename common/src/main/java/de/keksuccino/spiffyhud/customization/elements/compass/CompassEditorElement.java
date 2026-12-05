@@ -4,16 +4,23 @@ import de.keksuccino.fancymenu.customization.element.AbstractElement;
 import de.keksuccino.fancymenu.customization.element.editor.AbstractEditorElement;
 import de.keksuccino.fancymenu.customization.layout.editor.LayoutEditorScreen;
 import de.keksuccino.fancymenu.util.LocalizationUtils;
+import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
+import de.keksuccino.fancymenu.util.rendering.ui.contextmenu.v2.ContextMenuBuilder;
 import de.keksuccino.fancymenu.util.rendering.ui.dialog.Dialogs;
 import de.keksuccino.fancymenu.util.rendering.ui.dialog.message.MessageDialogStyle;
 import de.keksuccino.fancymenu.util.rendering.ui.contextmenu.v2.ContextMenu;
+import de.keksuccino.fancymenu.util.rendering.ui.icon.MaterialIcons;
 import de.keksuccino.fancymenu.util.rendering.ui.tooltip.UITooltip;
 import de.keksuccino.spiffyhud.customization.marker.MarkerData;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 public class CompassEditorElement extends AbstractEditorElement<CompassEditorElement, CompassElement> {
 
@@ -58,6 +65,48 @@ public class CompassEditorElement extends AbstractEditorElement<CompassEditorEle
 
         this.rightClickMenu.addSeparatorEntry("separator_after_field_of_view");
 
+        this.addDesignEntry();
+
+        this.addOptionCycleEntry("text_layout", CompassElement.TextLayout.values(), element -> element.textLayout, (element, value) -> element.textLayout = value);
+
+        this.addOptionCycleEntry("tick_lines_position", CompassElement.TickLinePosition.values(), element -> element.tickLinePosition, (element, value) -> element.tickLinePosition = value);
+
+        this.addStringInputContextMenuEntryTo(this.rightClickMenu, "tick_line_length",
+                        CompassEditorElement.class,
+                        consumes -> consumes.getElement().tickLineLength,
+                        (editorElement, value) -> editorElement.getElement().tickLineLength = (value == null || value.isBlank()) ? editorElement.getElement().design.options.tickLineLength() : value,
+                        null, false, true,
+                        Component.translatable("spiffyhud.elements.compass.tick_lines.length"),
+                        true, null, null, null)
+                .setStackable(false)
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.tick_lines.length.desc")));
+
+        this.addToggleContextMenuEntryTo(this.rightClickMenu, "shadows",
+                        CompassEditorElement.class,
+                        consumes -> consumes.getElement().shadowsEnabled,
+                        (editorElement, value) -> editorElement.getElement().shadowsEnabled = value,
+                        "spiffyhud.elements.compass.shadows")
+                .setStackable(false)
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.shadows.desc")));
+
+        this.addToggleContextMenuEntryTo(this.rightClickMenu, "pixel_perfect_text",
+                        CompassEditorElement.class,
+                        consumes -> consumes.getElement().pixelPerfectText,
+                        (editorElement, value) -> editorElement.getElement().pixelPerfectText = value,
+                        "spiffyhud.elements.compass.pixel_perfect_text")
+                .setStackable(false)
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.pixel_perfect_text.desc")));
+
+        this.addToggleContextMenuEntryTo(this.rightClickMenu, "distance_label_plates",
+                        CompassEditorElement.class,
+                        consumes -> consumes.getElement().labelPlatesEnabled,
+                        (editorElement, value) -> editorElement.getElement().labelPlatesEnabled = value,
+                        "spiffyhud.elements.compass.distance_label_plates")
+                .setStackable(false)
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.distance_label_plates.desc")));
+
+        this.rightClickMenu.addSeparatorEntry("separator_after_design");
+
         this.addToggleContextMenuEntryTo(this.rightClickMenu, "background_enabled",
                         CompassEditorElement.class,
                         consumes -> consumes.getElement().backgroundEnabled,
@@ -65,8 +114,21 @@ public class CompassEditorElement extends AbstractEditorElement<CompassEditorEle
                         "spiffyhud.elements.compass.background.enabled")
                 .setStackable(false);
 
-        this.addColorInput("background_color", Component.translatable("spiffyhud.elements.compass.background.color"), CompassElement.DEFAULT_BACKGROUND_COLOR_STRING)
+        this.addColorInput("background_color", Component.translatable("spiffyhud.elements.compass.background.color"), element -> element.backgroundColor, (element, value) -> element.backgroundColor = value, CompassDesign.Palette::background)
                 .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.background.color.desc")));
+
+        // The frame only exists in designs with pixel art
+        this.addColorInput("frame_color", Component.translatable("spiffyhud.elements.compass.frame.color"), element -> element.frameColor, (element, value) -> element.frameColor = value, CompassDesign.Palette::frame)
+                .addIsActiveSupplier((menu, entry) -> this.getElement().design.hasArt())
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.frame.color.desc")));
+
+        this.addColorInput("frame_outline_color", Component.translatable("spiffyhud.elements.compass.frame.outline_color"), element -> element.frameOutlineColor, (element, value) -> element.frameOutlineColor = value, CompassDesign.Palette::frameOutline)
+                .addIsActiveSupplier((menu, entry) -> this.getElement().design.hasArt())
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.frame.outline_color.desc")));
+
+        this.addColorInput("frame_detail_color", Component.translatable("spiffyhud.elements.compass.frame.detail_color"), element -> element.frameDetailColor, (element, value) -> element.frameDetailColor = value, CompassDesign.Palette::frameDetail)
+                .addIsActiveSupplier((menu, entry) -> this.getElement().design.hasArt())
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.frame.detail_color.desc")));
 
         this.rightClickMenu.addSeparatorEntry("separator_after_background");
 
@@ -77,7 +139,7 @@ public class CompassEditorElement extends AbstractEditorElement<CompassEditorEle
                         "spiffyhud.elements.compass.bar.enabled")
                 .setStackable(false);
 
-        this.addColorInput("bar_color", Component.translatable("spiffyhud.elements.compass.bar.color"), CompassElement.DEFAULT_BAR_COLOR_STRING)
+        this.addColorInput("bar_color", Component.translatable("spiffyhud.elements.compass.bar.color"), element -> element.barColor, (element, value) -> element.barColor = value, CompassDesign.Palette::bar)
                 .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.bar.color.desc")));
 
         this.addImageResourceChooserContextMenuEntryTo(this.rightClickMenu,
@@ -101,7 +163,9 @@ public class CompassEditorElement extends AbstractEditorElement<CompassEditorEle
                         "spiffyhud.elements.compass.needle.enabled")
                 .setStackable(false);
 
-        this.addColorInput("needle_color", Component.translatable("spiffyhud.elements.compass.needle.color"), CompassElement.DEFAULT_NEEDLE_COLOR_STRING)
+        this.addOptionCycleEntry("needle_style", CompassElement.NeedleStyle.values(), element -> element.needleStyle, (element, value) -> element.needleStyle = value);
+
+        this.addColorInput("needle_color", Component.translatable("spiffyhud.elements.compass.needle.color"), element -> element.needleColor, (element, value) -> element.needleColor = value, CompassDesign.Palette::needle)
                 .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.needle.color.desc")));
 
         this.addStringInputContextMenuEntryTo(this.rightClickMenu, "needle_y_offset",
@@ -135,7 +199,7 @@ public class CompassEditorElement extends AbstractEditorElement<CompassEditorEle
                         "spiffyhud.elements.compass.cardinal.ticks.enabled")
                 .setStackable(false);
 
-        this.addColorInput("cardinal_tick_color", Component.translatable("spiffyhud.elements.compass.cardinal.ticks.color"), CompassElement.DEFAULT_CARDINAL_TICK_COLOR_STRING);
+        this.addColorInput("cardinal_tick_color", Component.translatable("spiffyhud.elements.compass.cardinal.ticks.color"), element -> element.cardinalTickColor, (element, value) -> element.cardinalTickColor = value, CompassDesign.Palette::cardinalTicks);
 
         this.addStringInputContextMenuEntryTo(this.rightClickMenu, "cardinal_tick_y_offset",
                         CompassEditorElement.class,
@@ -168,7 +232,7 @@ public class CompassEditorElement extends AbstractEditorElement<CompassEditorEle
                         "spiffyhud.elements.compass.degrees.ticks.enabled")
                 .setStackable(false);
 
-        this.addColorInput("degree_tick_color", Component.translatable("spiffyhud.elements.compass.degrees.ticks.color"), CompassElement.DEFAULT_DEGREE_TICK_COLOR_STRING);
+        this.addColorInput("degree_tick_color", Component.translatable("spiffyhud.elements.compass.degrees.ticks.color"), element -> element.degreeTickColor, (element, value) -> element.degreeTickColor = value, CompassDesign.Palette::degreeTicks);
 
         this.addStringInputContextMenuEntryTo(this.rightClickMenu, "degree_tick_y_offset",
                         CompassEditorElement.class,
@@ -201,7 +265,7 @@ public class CompassEditorElement extends AbstractEditorElement<CompassEditorEle
                         "spiffyhud.elements.compass.ticks.minor.enabled")
                 .setStackable(false);
 
-        this.addColorInput("minor_tick_color", Component.translatable("spiffyhud.elements.compass.ticks.minor.color"), CompassElement.DEFAULT_MINOR_TICK_COLOR_STRING);
+        this.addColorInput("minor_tick_color", Component.translatable("spiffyhud.elements.compass.ticks.minor.color"), element -> element.minorTickColor, (element, value) -> element.minorTickColor = value, CompassDesign.Palette::minorTicks);
 
         this.addStringInputContextMenuEntryTo(this.rightClickMenu, "minor_tick_y_offset",
                         CompassEditorElement.class,
@@ -234,7 +298,10 @@ public class CompassEditorElement extends AbstractEditorElement<CompassEditorEle
                         "spiffyhud.elements.compass.cardinal.text.enabled")
                 .setStackable(false);
 
-        this.addColorInput("cardinal_text_color", Component.translatable("spiffyhud.elements.compass.cardinal.text.color"), CompassElement.DEFAULT_CARDINAL_TEXT_COLOR_STRING);
+        this.addColorInput("cardinal_text_color", Component.translatable("spiffyhud.elements.compass.cardinal.text.color"), element -> element.cardinalTextColor, (element, value) -> element.cardinalTextColor = value, CompassDesign.Palette::cardinalText);
+
+        this.addColorInput("north_text_color", Component.translatable("spiffyhud.elements.compass.cardinal.text.north_color"), element -> element.northTextColor, (element, value) -> element.northTextColor = value, CompassDesign.Palette::northText)
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.cardinal.text.north_color.desc")));
 
         this.addStringInputContextMenuEntryTo(this.rightClickMenu, "cardinal_text_scale",
                         CompassEditorElement.class,
@@ -320,7 +387,7 @@ public class CompassEditorElement extends AbstractEditorElement<CompassEditorEle
                         "spiffyhud.elements.compass.degrees.text.enabled")
                 .setStackable(false);
 
-        this.addColorInput("degree_text_color", Component.translatable("spiffyhud.elements.compass.degrees.text.color"), CompassElement.DEFAULT_NUMBER_TEXT_COLOR_STRING);
+        this.addColorInput("degree_text_color", Component.translatable("spiffyhud.elements.compass.degrees.text.color"), element -> element.numberTextColor, (element, value) -> element.numberTextColor = value, CompassDesign.Palette::degreeText);
 
         this.addStringInputContextMenuEntryTo(this.rightClickMenu, "degree_text_scale",
                         CompassEditorElement.class,
@@ -358,7 +425,7 @@ public class CompassEditorElement extends AbstractEditorElement<CompassEditorEle
                         "spiffyhud.elements.compass.death_pointer.enabled")
                 .setStackable(false);
 
-        this.addColorInput("death_pointer_color", Component.translatable("spiffyhud.elements.compass.death_pointer.color"), CompassElement.DEFAULT_DEATH_POINTER_COLOR_STRING)
+        this.addColorInput("death_pointer_color", Component.translatable("spiffyhud.elements.compass.death_pointer.color"), element -> element.deathPointerColor, (element, value) -> element.deathPointerColor = value, CompassDesign.Palette::deathPointer)
                 .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.death_pointer.color.desc")));
 
         this.addStringInputContextMenuEntryTo(this.rightClickMenu, "death_pointer_y_offset",
@@ -666,7 +733,7 @@ public class CompassEditorElement extends AbstractEditorElement<CompassEditorEle
                 .setStackable(false)
                 .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.hostile_dots.heads.desc")));
 
-        this.addColorInput("hostile_dots_color", Component.translatable("spiffyhud.elements.compass.hostile_dots.color"), CompassElement.DEFAULT_HOSTILE_DOT_COLOR_STRING)
+        this.addColorInput("hostile_dots_color", Component.translatable("spiffyhud.elements.compass.hostile_dots.color"), element -> element.hostileDotsColor, (element, value) -> element.hostileDotsColor = value, CompassDesign.Palette::hostileDots)
                 .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.hostile_dots.color.desc")));
 
         this.addStringInputContextMenuEntryTo(this.rightClickMenu, "hostile_dots_scale",
@@ -729,7 +796,7 @@ public class CompassEditorElement extends AbstractEditorElement<CompassEditorEle
                 .setStackable(false)
                 .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.passive_dots.heads.desc")));
 
-        this.addColorInput("passive_dots_color", Component.translatable("spiffyhud.elements.compass.passive_dots.color"), CompassElement.DEFAULT_PASSIVE_DOT_COLOR_STRING)
+        this.addColorInput("passive_dots_color", Component.translatable("spiffyhud.elements.compass.passive_dots.color"), element -> element.passiveDotsColor, (element, value) -> element.passiveDotsColor = value, CompassDesign.Palette::passiveDots)
                 .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.passive_dots.color.desc")));
 
         this.addStringInputContextMenuEntryTo(this.rightClickMenu, "passive_dots_scale",
@@ -776,49 +843,57 @@ public class CompassEditorElement extends AbstractEditorElement<CompassEditorEle
 
     }
 
-    private ContextMenu.ClickableContextMenuEntry<?> addColorInput(String id, Component label, String defaultValue) {
-        return this.addStringInputContextMenuEntryTo(this.rightClickMenu, id, CompassEditorElement.class,
-                        consumes -> getElementValue(consumes, id),
-                        (editorElement, value) -> setElementValue(editorElement, id, (value == null || value.isBlank()) ? defaultValue : value),
-                        null, false, true, label, true, defaultValue, null, null)
-                .setStackable(false);
-    }
-
-    private String getElementValue(CompassEditorElement consumes, String key) {
-        CompassElement element = consumes.getElement();
-        return switch (key) {
-            case "background_color" -> element.backgroundColor;
-            case "bar_color" -> element.barColor;
-            case "cardinal_tick_color" -> element.cardinalTickColor;
-            case "degree_tick_color" -> element.degreeTickColor;
-            case "minor_tick_color" -> element.minorTickColor;
-            case "cardinal_text_color" -> element.cardinalTextColor;
-            case "number_text_color" -> element.numberTextColor;
-            case "needle_color" -> element.needleColor;
-            case "death_pointer_color" -> element.deathPointerColor;
-            case "hostile_dots_color" -> element.hostileDotsColor;
-            case "passive_dots_color" -> element.passiveDotsColor;
-            default -> null;
-        };
-    }
-
-    private void setElementValue(CompassEditorElement consumes, String key, String value) {
-        CompassElement element = consumes.getElement();
-        switch (key) {
-            case "background_color" -> element.backgroundColor = value;
-            case "bar_color" -> element.barColor = value;
-            case "cardinal_tick_color" -> element.cardinalTickColor = value;
-            case "degree_tick_color" -> element.degreeTickColor = value;
-            case "minor_tick_color" -> element.minorTickColor = value;
-            case "cardinal_text_color" -> element.cardinalTextColor = value;
-            case "number_text_color" -> element.numberTextColor = value;
-            case "needle_color" -> element.needleColor = value;
-            case "death_pointer_color" -> element.deathPointerColor = value;
-            case "hostile_dots_color" -> element.hostileDotsColor = value;
-            case "passive_dots_color" -> element.passiveDotsColor = value;
-            default -> {
-            }
+    /**
+     * The entry that shows the design that got applied last, with one entry per design that applies it to all selected compasses.
+     */
+    private void addDesignEntry() {
+        ContextMenu designMenu = new ContextMenu();
+        this.rightClickMenu.addSubMenuEntry("compass_design", Component.empty(), designMenu)
+                .setLabelSupplier((menu, entry) -> Component.translatable("spiffyhud.elements.compass.design", Component.translatable(this.getElement().design.getLocalizationKey())
+                        .setStyle(Style.EMPTY.withColor(UIBase.getUITheme().warning_color.getColorInt()))))
+                .setStackable(true)
+                .setIcon(MaterialIcons.STYLE)
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.elements.compass.design.desc")));
+        for (CompassDesign design : CompassDesign.values()) {
+            String designKey = design.getLocalizationKey();
+            designMenu.addClickableEntry("design_" + design.getName(), Component.translatable(designKey), (menu, entry) -> {
+                        ContextMenuBuilder.StackContext<CompassEditorElement> stack = this.stack(entry, null);
+                        if (!stack.isPrimary() || stack.isEmpty()) return;
+                        this.saveSnapshot();
+                        this.applyStackAppliers(entry, null);
+                    })
+                    .setStackable(true)
+                    .setStackApplier((stackEntry, value) -> this.getElement().applyDesign(design))
+                    .setIcon(MaterialIcons.BRUSH)
+                    .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines(designKey + ".desc")));
         }
+    }
+
+    /**
+     * Adds an entry that cycles through the values of a setting with a fixed set of values, with the description of the setting as tooltip.
+     */
+    private <V extends CompassElement.Option> void addOptionCycleEntry(@NotNull String id, V @NotNull [] values, @NotNull Function<CompassElement, V> getter, @NotNull BiConsumer<CompassElement, V> setter) {
+        String localizationKey = values[0].getLocalizationKeyBase();
+        this.addCycleContextMenuEntryTo(this.rightClickMenu, id, Arrays.asList(values), CompassEditorElement.class,
+                        consumes -> getter.apply(consumes.getElement()),
+                        (editorElement, value) -> setter.accept(editorElement.getElement(), value),
+                        (menu, entry, value) -> Component.translatable(localizationKey, Component.translatable(value.getLocalizationKey())
+                                .setStyle(Style.EMPTY.withColor(UIBase.getUITheme().warning_color.getColorInt()))))
+                .setStackable(false)
+                .setTooltipSupplier((menu, entry) -> UITooltip.of(LocalizationUtils.splitLocalizedLines(localizationKey + ".desc")));
+    }
+
+    /**
+     * Adds an entry for a color setting. Resetting the color gives it the value of the design of the compass.
+     */
+    @NotNull
+    private ContextMenu.ClickableContextMenuEntry<?> addColorInput(@NotNull String id, @NotNull Component label, @NotNull Function<CompassElement, String> getter, @NotNull BiConsumer<CompassElement, String> setter, @NotNull Function<CompassDesign.Palette, String> designValue) {
+        // The entry resets to null, which gets replaced with the color of the design the compass has at that moment
+        return this.addStringInputContextMenuEntryTo(this.rightClickMenu, id, CompassEditorElement.class,
+                        consumes -> getter.apply(consumes.getElement()),
+                        (editorElement, value) -> setter.accept(editorElement.getElement(), (value == null || value.isBlank()) ? designValue.apply(editorElement.getElement().design.palette) : value),
+                        null, false, true, label, true, null, null, null)
+                .setStackable(false);
     }
 
     public CompassElement getElement() {

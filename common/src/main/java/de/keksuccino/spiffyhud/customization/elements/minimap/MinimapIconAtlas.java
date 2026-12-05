@@ -3,7 +3,7 @@ package de.keksuccino.spiffyhud.customization.elements.minimap;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * The pixel art icons of a design, painted into one atlas.<br><br>
+ * The pixel art icons of a design, painted into one atlas. Compasses with a design use them too.<br><br>
  *
  * Every icon has its own row of {@link #CELL_SIZE} pixels and one cell per layer, so the icons can be tinted with any color without new art:
  * <ul>
@@ -176,6 +176,48 @@ public final class MinimapIconAtlas {
             "....OOOOO...."
     };
 
+    // The needles of compasses point down from the top edge of the compass. The atlas also has them flipped for the bottom edge.
+    private static final String[] VANILLA_POINTER = {
+            "OOOOOOOOO",
+            "OHWWWWWMO",
+            ".OWWWWMO.",
+            "..OWWMO..",
+            "...OWO...",
+            "....O...."
+    };
+
+    private static final String[] MODERN_POINTER = {
+            ".OOOOOOO.",
+            "OHHHHHHHO",
+            ".OWWWWWO.",
+            "..OWWWO..",
+            "...OWO...",
+            "....O...."
+    };
+
+    private static final String[] COZY_POINTER = {
+            ".OOOOO.",
+            "OHWWWMO",
+            "OWWWWMO",
+            ".OWWMO.",
+            ".OWWMO.",
+            "..OWO..",
+            "..OWO..",
+            "...O..."
+    };
+
+    // The red X of treasure maps. Its arms are thicker than the ones of the death point icon, so it stays clear on the busy scale of compasses.
+    private static final String[] CROSS = {
+            "OOO..OOO",
+            "OWMOOMWO",
+            ".OWSSWO.",
+            "..OWMO..",
+            ".OWMSWO.",
+            "OSMOOMSO",
+            "OMO..OMO",
+            "OO....OO"
+    };
+
     private final int[] pixels = new int[WIDTH * HEIGHT];
     private final int[] iconWidths = new int[Icon.values().length];
     private final int[] iconHeights = new int[Icon.values().length];
@@ -186,7 +228,7 @@ public final class MinimapIconAtlas {
     @NotNull
     public static MinimapIconAtlas paint(@NotNull MinimapDesign design) {
         MinimapIconAtlas atlas = new MinimapIconAtlas();
-        boolean round = (design != MinimapDesign.VANILLA);
+        boolean round = design.hasRoundIcons();
         atlas.paintIcon(Icon.ARROW, switch (design) {
             case VANILLA -> VANILLA_ARROW;
             case MODERN -> MODERN_ARROW;
@@ -201,6 +243,14 @@ public final class MinimapIconAtlas {
             case MODERN -> ROUNDED_BADGE;
             case COZY -> ROUND_BADGE;
         });
+        String[] pointer = switch (design) {
+            case VANILLA -> VANILLA_POINTER;
+            case MODERN -> MODERN_POINTER;
+            case COZY -> COZY_POINTER;
+        };
+        atlas.paintIcon(Icon.POINTER, pointer);
+        atlas.paintIcon(Icon.POINTER_UP, flipVertically(pointer));
+        atlas.paintIcon(Icon.CROSS, CROSS);
         return atlas;
     }
 
@@ -265,6 +315,15 @@ public final class MinimapIconAtlas {
         this.iconHeights[icon.ordinal()] = height;
     }
 
+    @NotNull
+    private static String @NotNull [] flipVertically(@NotNull String @NotNull [] sprite) {
+        String[] flipped = new String[sprite.length];
+        for (int i = 0; i < sprite.length; i++) {
+            flipped[i] = sprite[sprite.length - 1 - i];
+        }
+        return flipped;
+    }
+
     private void set(int layer, int x, int y, int argb) {
         this.pixels[y * WIDTH + getU(layer) + x] = argb;
     }
@@ -275,7 +334,13 @@ public final class MinimapIconAtlas {
         PLAYER,
         MARKER,
         DEATH_POINT,
-        BADGE
+        BADGE,
+        /** The needle of compasses, pointing down. */
+        POINTER,
+        /** The needle of compasses, pointing up. */
+        POINTER_UP,
+        /** The death point of compasses. */
+        CROSS
     }
 
 }
