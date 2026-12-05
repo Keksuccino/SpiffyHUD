@@ -68,7 +68,11 @@ public class MinimapEditorElement extends AbstractEditorElement<MinimapEditorEle
         this.addPropertyEntry(texturesMenu, this.element.frameTexture, MaterialIcons.PHOTO_FRAME);
         this.addPropertyEntry(texturesMenu, this.element.frameTextureInset, MaterialIcons.PADDING_ICON)
                 .addIsActiveSupplier((menu, entry) -> this.element.frameTexture.get() != null);
+        this.addPropertyEntry(texturesMenu, this.element.mapBackgroundTexture, MaterialIcons.TEXTURE);
         texturesMenu.addSeparatorEntry("separator_after_frame_texture").setStackable(true);
+        this.addPropertyEntry(texturesMenu, this.element.directionBadgeTexture, MaterialIcons.EXPLORE);
+        this.addPropertyEntry(texturesMenu, this.element.northBadgeTexture, MaterialIcons.FLAG);
+        texturesMenu.addSeparatorEntry("separator_after_badge_textures").setStackable(true);
         this.addPropertyEntry(texturesMenu, this.element.playerArrowTexture, MaterialIcons.NAVIGATION);
         this.addPropertyEntry(texturesMenu, this.element.hostileMobsTexture, MaterialIcons.SKULL);
         this.addPropertyEntry(texturesMenu, this.element.passiveMobsTexture, MaterialIcons.PETS);
