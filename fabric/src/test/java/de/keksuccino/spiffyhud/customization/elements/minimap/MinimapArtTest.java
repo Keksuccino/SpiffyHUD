@@ -87,6 +87,33 @@ class MinimapArtTest {
     }
 
     @Test
+    void backgroundQuadsCoverExactlyTheMapAreaAndStretchTheTextureOverTheArt() {
+        for (MinimapShape shape : MinimapShape.values()) {
+            MinimapFrameArt art = MinimapFrameArt.paint(50, 40, shape, MinimapDesign.MODERN, MinimapDesign.MODERN.frameThickness, true);
+            float[] quads = art.buildBackgroundQuads(10.0F, 20.0F);
+            boolean[] covered = new boolean[art.width * art.height];
+            for (int o = 0; o < quads.length; o += 12) {
+                // The texture coordinates are the position in the art, so the texture gets stretched over all of it
+                assertEquals((quads[o] - 10.0F) / art.width, quads[o + 4], 1.0E-6F);
+                assertEquals((quads[o + 1] - 20.0F) / art.height, quads[o + 5], 1.0E-6F);
+                assertEquals((quads[o + 2] - 10.0F) / art.width, quads[o + 8], 1.0E-6F);
+                assertEquals((quads[o + 3] - 20.0F) / art.height, quads[o + 9], 1.0E-6F);
+                for (int y = (int) quads[o + 1] - 20; y < (int) quads[o + 3] - 20; y++) {
+                    for (int x = (int) quads[o] - 10; x < (int) quads[o + 2] - 10; x++) {
+                        assertFalse(covered[y * art.width + x], shape + ": pixel covered twice: " + x + ", " + y);
+                        covered[y * art.width + x] = true;
+                    }
+                }
+            }
+            for (int y = 0; y < art.height; y++) {
+                for (int x = 0; x < art.width; x++) {
+                    assertEquals(art.isInsideMap(x, y), covered[y * art.width + x], shape + " pixel " + x + ", " + y);
+                }
+            }
+        }
+    }
+
+    @Test
     void pointsOutsideTheMapGetClampedToItsEdge() {
         MinimapFrameArt circle = MinimapFrameArt.paint(40, 40, MinimapShape.CIRCLE, MinimapDesign.VANILLA, 3, true);
         float[] clamped = circle.clampToMapEdge(100.0F, 0.0F, 2.0F);
