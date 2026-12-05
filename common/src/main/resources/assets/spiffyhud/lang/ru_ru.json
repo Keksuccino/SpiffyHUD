@@ -141,6 +141,8 @@
   "spiffyhud.elements.compass.degrees.ticks.y_offset": "Смещение делений градусов по Y",
   "spiffyhud.elements.compass.degrees.ticks.y_offset.desc": "Смещает деления градусов по вертикали. Поддерживает плейсхолдеры.",
   "spiffyhud.elements.compass.desc": "Рисует горизонтальный компас в стиле RPG, который заполняет границы элемента.",
+  "spiffyhud.elements.compass.field_of_view": "Угол обзора",
+  "spiffyhud.elements.compass.field_of_view.desc": "Задаёт, сколько градусов компаса видно одновременно. 360 показывает весь круг, а меньшие значения, например 90, показывают только направления перед тобой. Принимает значения от 10 до 360 и плейсхолдеры.",
   "spiffyhud.elements.compass.hostile_dots": "Показывать точки враждебных мобов: %s",
   "spiffyhud.elements.compass.hostile_dots.color": "Цвет точек враждебных мобов [HEX]",
   "spiffyhud.elements.compass.hostile_dots.color.desc": "Задаёт запасной цвет для точек враждебных мобов, если не выбрана текстура.",

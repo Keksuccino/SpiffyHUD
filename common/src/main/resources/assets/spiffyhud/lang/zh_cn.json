@@ -141,6 +141,8 @@
   "spiffyhud.elements.compass.degrees.ticks.y_offset": "度数刻度线 Y 轴偏移",
   "spiffyhud.elements.compass.degrees.ticks.y_offset.desc": "垂直偏移度数刻度线。支持占位符。",
   "spiffyhud.elements.compass.desc": "在元素边界内绘制一个横向的 RPG 风格指南针。",
+  "spiffyhud.elements.compass.field_of_view": "视野范围",
+  "spiffyhud.elements.compass.field_of_view.desc": "设置指南针同时显示多少度。360 会显示完整的一圈，像 90 这样较小的值只会显示你前方的方向。接受 10 到 360 之间的数值和占位符。",
   "spiffyhud.elements.compass.hostile_dots": "显示敌对生物圆点：%s",
   "spiffyhud.elements.compass.hostile_dots.color": "敌对生物圆点颜色 [HEX]",
   "spiffyhud.elements.compass.hostile_dots.color.desc": "在没有选择贴图时，为敌对生物圆点设置备用颜色。",

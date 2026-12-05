@@ -141,6 +141,8 @@
   "spiffyhud.elements.compass.degrees.ticks.y_offset": "Degree Tick Lines Y-Offset",
   "spiffyhud.elements.compass.degrees.ticks.y_offset.desc": "Offsets the degree tick lines vertically. Supports placeholders.",
   "spiffyhud.elements.compass.desc": "Draws a horizontal RPG-style compass that fills the element bounds.",
+  "spiffyhud.elements.compass.field_of_view": "Field of View",
+  "spiffyhud.elements.compass.field_of_view.desc": "Sets how many degrees of the compass are visible at once. 360 shows the full circle, smaller values like 90 only show the directions in front of you. Accepts values from 10 to 360 and placeholders.",
   "spiffyhud.elements.compass.hostile_dots": "Show Hostile Mob Dots: %s",
   "spiffyhud.elements.compass.hostile_dots.color": "Hostile Mob Dot Color [HEX]",
   "spiffyhud.elements.compass.hostile_dots.color.desc": "Sets the fallback color for hostile mob dots when no texture is selected.",

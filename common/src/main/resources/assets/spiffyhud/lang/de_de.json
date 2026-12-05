@@ -141,6 +141,8 @@
   "spiffyhud.elements.compass.degrees.ticks.y_offset": "Y-Versatz der Grad-Striche",
   "spiffyhud.elements.compass.degrees.ticks.y_offset.desc": "Verschiebt die Grad-Striche vertikal. Unterstützt Platzhalter.",
   "spiffyhud.elements.compass.desc": "Zeichnet einen horizontalen Kompass im RPG-Stil, der die Elementgrenzen ausfüllt.",
+  "spiffyhud.elements.compass.field_of_view": "Sichtfeld",
+  "spiffyhud.elements.compass.field_of_view.desc": "Legt fest, wie viele Grad des Kompasses gleichzeitig sichtbar sind. 360 zeigt den ganzen Kreis, kleinere Werte wie 90 zeigen nur die Richtungen vor dir. Akzeptiert Werte von 10 bis 360 und Platzhalter.",
   "spiffyhud.elements.compass.hostile_dots": "Punkte für feindliche Mobs anzeigen: %s",
   "spiffyhud.elements.compass.hostile_dots.color": "Farbe der Punkte für feindliche Mobs [HEX]",
   "spiffyhud.elements.compass.hostile_dots.color.desc": "Legt die Ersatzfarbe für die Punkte feindlicher Mobs fest, wenn keine Textur ausgewählt ist.",
