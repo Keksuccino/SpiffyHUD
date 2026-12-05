@@ -15,7 +15,6 @@ import de.keksuccino.fancymenu.customization.ScreenCustomization;
 import de.keksuccino.fancymenu.customization.screen.identifier.UniversalScreenIdentifierRegistry;
 import de.keksuccino.fancymenu.util.event.acara.EventHandler;
 import de.keksuccino.spiffyhud.customization.requirements.Requirements;
-import de.keksuccino.spiffyhud.networking.packets.Packets;
 import de.keksuccino.spiffyhud.platform.Services;
 import de.keksuccino.fancymenu.util.file.FileUtils;
 import de.keksuccino.fancymenu.util.file.GameDirectoryUtils;
@@ -85,8 +84,6 @@ public class SpiffyHud {
 			EventHandler.INSTANCE.registerListenersOf(new Test());
 
 		}
-
-		Packets.registerAll();
 
 	}
 

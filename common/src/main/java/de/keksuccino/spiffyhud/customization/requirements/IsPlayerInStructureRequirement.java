@@ -6,6 +6,7 @@ import de.keksuccino.fancymenu.networking.PacketHandler;
 import de.keksuccino.fancymenu.util.rendering.ui.UIBase;
 import de.keksuccino.fancymenu.util.rendering.ui.screen.texteditor.TextEditorFormattingRule;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.editbox.EditBoxSuggestions;
+import de.keksuccino.spiffyhud.networking.SpiffyServerTracker;
 import de.keksuccino.spiffyhud.networking.packets.structure.playerpos.PlayerPosStructuresPacket;
 import de.keksuccino.spiffyhud.networking.packets.structure.structures.StructuresPacket;
 import de.keksuccino.fancymenu.util.rendering.gui.GuiGraphics;
@@ -38,7 +39,8 @@ public class IsPlayerInStructureRequirement extends Requirement {
     @Override
     public boolean isRequirementMet(@Nullable String value) {
 
-        if (value != null) {
+        // Only servers with SpiffyHUD know about structures
+        if ((value != null) && SpiffyServerTracker.INSTANCE.isConnectedToSpiffyServer()) {
 
             try {
 

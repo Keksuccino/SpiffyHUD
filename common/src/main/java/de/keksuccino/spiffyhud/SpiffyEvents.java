@@ -3,9 +3,7 @@ package de.keksuccino.spiffyhud;
 import com.mojang.blaze3d.systems.RenderSystem;
 import de.keksuccino.fancymenu.customization.overlay.CustomizationOverlay;
 import de.keksuccino.fancymenu.events.screen.InitOrResizeScreenCompletedEvent;
-import de.keksuccino.fancymenu.events.screen.OpenScreenEvent;
 import de.keksuccino.fancymenu.events.screen.RenderScreenEvent;
-import de.keksuccino.fancymenu.networking.PacketHandler;
 import de.keksuccino.fancymenu.util.LocalizationUtils;
 import de.keksuccino.fancymenu.util.event.acara.EventListener;
 import de.keksuccino.fancymenu.util.rendering.RenderingUtils;
@@ -16,7 +14,6 @@ import de.keksuccino.fancymenu.util.rendering.ui.tooltip.TooltipHandler;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.button.ExtendedButton;
 import de.keksuccino.spiffyhud.customization.SpiffyOverlayScreen;
 import de.keksuccino.spiffyhud.mixin.mixins.common.client.IMixinPauseScreen;
-import de.keksuccino.spiffyhud.networking.packets.structure.structures.StructuresPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.network.chat.Component;
@@ -87,15 +84,6 @@ public class SpiffyEvents {
             }
         }
 
-    }
-
-    @EventListener
-    public void onOpenScreen(OpenScreenEvent e) {
-        if (Minecraft.getInstance().level != null) {
-            StructuresPacket question = new StructuresPacket();
-            question.get = true;
-            PacketHandler.sendToServer(question);
-        }
     }
 
 }
