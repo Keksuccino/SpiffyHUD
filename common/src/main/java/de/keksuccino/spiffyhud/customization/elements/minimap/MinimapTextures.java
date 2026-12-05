@@ -2,6 +2,8 @@ package de.keksuccino.spiffyhud.customization.elements.minimap;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
@@ -11,10 +13,11 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Turns the painted art of the minimap into textures and keeps them, so the art only gets painted when the size, shape or design of a minimap changes.<br>
- * Frame textures of sizes that are not in use anymore get released when too many of them pile up, like while somebody resizes a minimap in the editor.
+ * Turns the painted art of the designs into textures and keeps them, so the art only gets painted when the size, shape or design of an element changes.
+ * Minimaps and compasses share the art.<br>
+ * Frame textures of sizes that are not in use anymore get released when too many of them pile up, like while somebody resizes an element in the editor.
  */
-final class MinimapTextures {
+public final class MinimapTextures {
 
     private static final int MAX_FRAME_TEXTURES = 16;
     private static final Map<FrameKey, FrameTexture> FRAMES = new LinkedHashMap<>(MAX_FRAME_TEXTURES, 0.75F, true) {
@@ -34,7 +37,7 @@ final class MinimapTextures {
     }
 
     @NotNull
-    static FrameTexture getFrame(int width, int height, @NotNull MinimapShape shape, @NotNull MinimapDesign design, int inset, boolean paintFrame) {
+    public static FrameTexture getFrame(int width, int height, @NotNull MinimapShape shape, @NotNull MinimapDesign design, int inset, boolean paintFrame) {
         FrameKey key = new FrameKey(width, height, shape, design, inset, paintFrame);
         FrameTexture frame = FRAMES.get(key);
         if (frame == null) {
@@ -51,7 +54,7 @@ final class MinimapTextures {
     }
 
     @NotNull
-    static IconTexture getIcons(@NotNull MinimapDesign design) {
+    public static IconTexture getIcons(@NotNull MinimapDesign design) {
         IconTexture icons = ICONS.get(design);
         if (icons == null) {
             MinimapIconAtlas atlas = MinimapIconAtlas.paint(design);
@@ -60,6 +63,13 @@ final class MinimapTextures {
             ICONS.put(design, icons);
         }
         return icons;
+    }
+
+    /**
+     * Draws a part of a texture, tinted with the given ARGB color.
+     */
+    public static void blit(@NotNull GuiGraphics graphics, @NotNull Identifier location, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight, int color) {
+        graphics.blit(RenderPipelines.GUI_TEXTURED, location, x, y, u, v, width, height, textureWidth, textureHeight, color);
     }
 
     @NotNull
@@ -81,10 +91,39 @@ final class MinimapTextures {
     /**
      * The art of a frame and its texture, which has the layers of the art stacked from top to bottom.
      */
-    record FrameTexture(@NotNull MinimapFrameArt art, @NotNull Identifier location) {
+    public record FrameTexture(@NotNull MinimapFrameArt art, @NotNull Identifier location) {
+
+        /**
+         * Draws one layer of the art with its top-left corner at the given position, tinted with the given ARGB color.
+         */
+        public void blitLayer(@NotNull GuiGraphics graphics, int layer, int x, int y, int color) {
+            if ((color >>> 24) == 0) return;
+            blit(graphics, this.location, x, y, 0.0F, (float) (layer * this.art.height), this.art.width, this.art.height, this.art.width, this.art.height * MinimapFrameArt.LAYER_COUNT, color);
+        }
+
     }
 
-    record IconTexture(@NotNull MinimapIconAtlas atlas, @NotNull Identifier location) {
+    public record IconTexture(@NotNull MinimapIconAtlas atlas, @NotNull Identifier location) {
+
+        /**
+         * Draws one layer of an icon with its top-left corner at the given position, tinted with the given ARGB color.
+         */
+        public void blitLayer(@NotNull GuiGraphics graphics, @NotNull MinimapIconAtlas.Icon icon, int layer, int x, int y, int color) {
+            if ((color >>> 24) == 0) return;
+            blit(graphics, this.location, x, y, MinimapIconAtlas.getU(layer), MinimapIconAtlas.getV(icon), this.atlas.getIconWidth(icon), this.atlas.getIconHeight(icon), MinimapIconAtlas.WIDTH, MinimapIconAtlas.HEIGHT, color);
+        }
+
+        /**
+         * Draws an icon with its top-left corner at the given position: its body in the given color, its highlights and its outline.
+         *
+         * @param white White with the opacity of the element, for the highlights.
+         */
+        public void blitIcon(@NotNull GuiGraphics graphics, @NotNull MinimapIconAtlas.Icon icon, int x, int y, int color, int outlineColor, int white) {
+            this.blitLayer(graphics, icon, MinimapIconAtlas.LAYER_FILL, x, y, color);
+            this.blitLayer(graphics, icon, MinimapIconAtlas.LAYER_SHADE, x, y, white);
+            this.blitLayer(graphics, icon, MinimapIconAtlas.LAYER_OUTLINE, x, y, outlineColor);
+        }
+
     }
 
 }
