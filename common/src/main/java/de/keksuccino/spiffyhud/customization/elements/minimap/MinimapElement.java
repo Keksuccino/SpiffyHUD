@@ -28,6 +28,7 @@ public class MinimapElement extends AbstractElement {
     public final Property.BooleanProperty showPlayers = putProperty(Property.booleanProperty("show_players", true, "spiffyhud.elements.minimap.players"));
     public final Property.BooleanProperty showWorldMarkers = putProperty(Property.booleanProperty("show_world_markers", true, "spiffyhud.elements.minimap.world_markers"));
     public final Property.BooleanProperty showDeathPoint = putProperty(Property.booleanProperty("show_death_point", true, "spiffyhud.elements.minimap.death_point"));
+    public final Property.BooleanProperty showXaeroWaypoints = putProperty(Property.booleanProperty("show_xaero_waypoints", true, "spiffyhud.elements.minimap.xaero_waypoints"));
 
     /** The design that got applied last. It only tells where the values of the color properties came from, the colors themselves are their own. */
     public final Property<MinimapDesign> design = putProperty(Property.enumProperty("design", MinimapDesign.DEFAULT, "spiffyhud.elements.minimap.design", MinimapDesign::getLocalizationKey));

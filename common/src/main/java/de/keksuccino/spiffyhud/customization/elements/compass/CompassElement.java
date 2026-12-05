@@ -112,9 +112,6 @@ public class CompassElement extends AbstractElement {
     private static final float XAERO_WAYPOINT_SYMBOL_PADDING_FACTOR = 0.2F;
     /** Height of capital letters in the vanilla font, without the empty rows of the line. */
     private static final float XAERO_WAYPOINT_SYMBOL_GLYPH_HEIGHT = 7.0F;
-    private static final int XAERO_WAYPOINT_SYMBOL_DARK_TEXT_THRESHOLD = 150;
-    private static final int XAERO_WAYPOINT_SYMBOL_DARK_COLOR = 0xFF1E1E1E;
-    private static final int XAERO_WAYPOINT_SYMBOL_LIGHT_COLOR = 0xFFFFFFFF;
     private static final int XAERO_WAYPOINT_PREVIEW_COLOR_NEAR = 0xFF55FF55;
     private static final int XAERO_WAYPOINT_PREVIEW_COLOR_FAR = 0xFFFFAA00;
     private static final Comparator<ResolvedWaypoint> XAERO_WAYPOINTS_FAR_TO_NEAR = Comparator.comparingDouble(ResolvedWaypoint::distanceMeters).reversed();
@@ -1251,16 +1248,7 @@ public class CompassElement extends AbstractElement {
         // at the bottom, so the center gets shifted by these parts to center the visible glyphs in the waypoint
         float centerX = bounds.left() + bounds.size() / 2.0F + scale * 0.5F;
         float centerY = bounds.top() + bounds.size() / 2.0F + scale;
-        this.drawScaledCenteredString(graphics, symbol, centerX, centerY, scale, this.applyOpacity(computeXaeroWaypointSymbolColor(waypoint.color())), false);
-    }
-
-    private static int computeXaeroWaypointSymbolColor(int waypointColor) {
-        int red = (waypointColor >> 16) & 0xFF;
-        int green = (waypointColor >> 8) & 0xFF;
-        int blue = waypointColor & 0xFF;
-        // Perceived brightness (ITU-R BT.601), so bright waypoint colors like yellow or white get a dark symbol that stays readable
-        int brightness = (red * 299 + green * 587 + blue * 114) / 1000;
-        return (brightness > XAERO_WAYPOINT_SYMBOL_DARK_TEXT_THRESHOLD) ? XAERO_WAYPOINT_SYMBOL_DARK_COLOR : XAERO_WAYPOINT_SYMBOL_LIGHT_COLOR;
+        this.drawScaledCenteredString(graphics, symbol, centerX, centerY, scale, this.applyOpacity(XaeroWaypoint.getSymbolColor(waypoint.color())), false);
     }
 
     public @NotNull List<MarkerData> getMarkers() {
