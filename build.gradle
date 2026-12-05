@@ -37,6 +37,15 @@ subprojects {
     }
 
     repositories {
+        // Mojang's patched LWJGL natives (like the natives-macos-patch jar of lwjgl-freetype) are only on Mojang's library repository.
+        // NeoGradle resolves Minecraft's libraries through the project repositories, so it can't find them without this one.
+        maven {
+            name = 'Mojang Libraries'
+            url = 'https://libraries.minecraft.net'
+            content {
+                includeGroup 'org.lwjgl'
+            }
+        }
         mavenCentral()
         maven {
             name = 'Sponge / Mixin'
@@ -141,6 +150,7 @@ subprojects {
                 "mod_description": mod_description,
                 "mod_license": mod_license,
                 "mod_authors": mod_authors,
+                "fancymenu_version": fancymenu_version,
                 "minecraft_version": minecraft_version,
                 "fabric_version": fabric_version,
                 "fabric_short_version": fabric_short_version,
