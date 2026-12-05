@@ -1,7 +1,5 @@
 package de.keksuccino.spiffyhud.customization.elements.minimap;
 
-import java.util.Arrays;
-
 /**
  * Converts between world positions and GUI positions on the minimap for one frame.<br><br>
  *
@@ -101,7 +99,7 @@ public final class MinimapView {
 
     /**
      * Builds the quads that cover the map area of the frame art, with the texture coordinates of the terrain texture at their corners.<br>
-     * Rows of the map area that have the same span share one quad, so a rectangle is one quad and a circle needs about one quad per row.
+     * There is one quad per rectangle of {@link MinimapFrameArt#mapRectangles}, so a rectangle is one quad and a circle needs about one quad per row.
      * The map turns, so every corner gets its own texture coordinate. They are exact, because turning and moving the map is linear.
      *
      * @param art The frame art with the map area.
@@ -113,23 +111,13 @@ public final class MinimapView {
      * @return 12 numbers per quad: the left, top, right and bottom edge, followed by U and V of the corners top-left, bottom-left, bottom-right and top-right.
      */
     public float[] buildTerrainQuads(MinimapFrameArt art, float originX, float originY, int textureSize, double baseU, double baseV) {
-        float[] quads = new float[12 * Math.max(1, art.height)];
-        int count = 0;
-        int y = 0;
-        while (y < art.height) {
-            int start = art.spanStart[y];
-            int end = art.spanEnd[y];
-            if (end <= start) {
-                y++;
-                continue;
-            }
-            int rowEnd = y + 1;
-            while ((rowEnd < art.height) && (art.spanStart[rowEnd] == start) && (art.spanEnd[rowEnd] == end)) rowEnd++;
-            float left = originX + start;
-            float right = originX + end;
-            float top = originY + y;
-            float bottom = originY + rowEnd;
-            int o = count * 12;
+        int[] rectangles = art.mapRectangles;
+        float[] quads = new float[rectangles.length * 3];
+        for (int r = 0, o = 0; r < rectangles.length; r += 4, o += 12) {
+            float left = originX + rectangles[r];
+            float top = originY + rectangles[r + 1];
+            float right = originX + rectangles[r + 2];
+            float bottom = originY + rectangles[r + 3];
             quads[o] = left;
             quads[o + 1] = top;
             quads[o + 2] = right;
@@ -138,10 +126,8 @@ public final class MinimapView {
             this.putTextureCoordinates(quads, o + 6, left, bottom, textureSize, baseU, baseV);
             this.putTextureCoordinates(quads, o + 8, right, bottom, textureSize, baseU, baseV);
             this.putTextureCoordinates(quads, o + 10, right, top, textureSize, baseU, baseV);
-            count++;
-            y = rowEnd;
         }
-        return Arrays.copyOf(quads, count * 12);
+        return quads;
     }
 
     /**

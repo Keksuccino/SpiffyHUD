@@ -39,6 +39,8 @@ final class MinimapRenderer {
     private static final int[] DIRECTION_DRAW_ORDER = {2, 1, 3, 0};
     /** The color of world markers that got no color of their own. */
     private static final int DEFAULT_MARKER_COLOR = 0xFFFFAA00;
+    /** Text with less alpha than this would get drawn fully opaque by the font of older Minecraft versions. */
+    private static final int MIN_TEXT_ALPHA = 4;
     /** Positions of the demo entities, relative to the center of the demo terrain, for minimaps without a world. */
     private static final double[][] DEMO_HOSTILE = {{14.5D, -9.5D}, {-22.5D, 17.5D}};
     private static final double[][] DEMO_PASSIVE = {{-11.5D, -18.5D}, {19.5D, 21.5D}, {24.5D, 15.5D}};
@@ -92,7 +94,13 @@ final class MinimapRenderer {
         MinimapTerrainCache.INSTANCE.request(radiusBlocks);
         MinimapTerrainCache.INSTANCE.prepareTexture();
 
-        frame.blitLayer(graphics, MinimapFrameArt.LAYER_BACKGROUND, x, y, colors.mapBackground());
+        ITexture customBackground = resolveTexture(element.mapBackgroundTexture.get());
+        if (customBackground != null) {
+            // Custom backgrounds keep their own colors and get cut to the shape of the map, like the terrain
+            MinimapMapDrawer.drawTexture(graphics, customBackground.getResourceLocation(), art.buildBackgroundQuads(x, y), x, y, width, height, colors.white());
+        } else {
+            frame.blitLayer(graphics, MinimapFrameArt.LAYER_BACKGROUND, x, y, colors.mapBackground());
+        }
         float[] quads = view.buildTerrainQuads(art, x, y, MinimapTerrainCache.SIZE, MinimapView.toTextureCoordinate(worldX, MinimapTerrainCache.SIZE), MinimapView.toTextureCoordinate(worldZ, MinimapTerrainCache.SIZE));
         MinimapMapDrawer.drawTerrain(graphics, quads, x, y, width, height, colors.mapTint());
 
@@ -228,6 +236,8 @@ final class MinimapRenderer {
         MinimapIconAtlas atlas = icons.atlas();
         int badgeWidth = atlas.getIconWidth(MinimapIconAtlas.Icon.BADGE);
         int badgeHeight = atlas.getIconHeight(MinimapIconAtlas.Icon.BADGE);
+        ITexture badgeTexture = resolveTexture(element.directionBadgeTexture.get());
+        ITexture northBadgeTexture = resolveTexture(element.northBadgeTexture.get());
         for (int direction : DIRECTION_DRAW_ORDER) {
             boolean north = (direction == 0);
             if (!north && (mode == MinimapElement.CardinalDirections.NORTH_ONLY)) continue;
@@ -241,14 +251,25 @@ final class MinimapRenderer {
             pose.pushPose();
             pose.translate(left, top, 0.0F);
             pose.scale(iconScale, iconScale, 1.0F);
-            icons.blitLayer(graphics, MinimapIconAtlas.Icon.BADGE, MinimapIconAtlas.LAYER_INTERIOR, 0, 0, colors.badgeInterior());
-            icons.blitLayer(graphics, MinimapIconAtlas.Icon.BADGE, MinimapIconAtlas.LAYER_FILL, 0, 0, north ? colors.frameDetail() : colors.frame());
-            icons.blitLayer(graphics, MinimapIconAtlas.Icon.BADGE, MinimapIconAtlas.LAYER_SHADE, 0, 0, colors.white());
-            icons.blitLayer(graphics, MinimapIconAtlas.Icon.BADGE, MinimapIconAtlas.LAYER_OUTLINE, 0, 0, colors.frameOutline());
-            String letter = I18n.get("spiffyhud.elements.minimap.direction." + DIRECTION_KEYS[direction]);
-            // Glyphs are 7 pixels high and have one pixel of spacing on their right, which does not count for centering
-            pose.translate(Math.round((badgeWidth - (font.width(letter) - 1)) / 2.0F), Math.round((badgeHeight - 7) / 2.0F), 0.0F);
-            graphics.drawString(font, letter, 0, 0, north ? colors.northText() : colors.directionText(), false);
+            ITexture customBadge = (north && (northBadgeTexture != null)) ? northBadgeTexture : badgeTexture;
+            if (customBadge != null) {
+                // Custom badges keep their own colors and fill the square of the badge they replace
+                MinimapTextures.blit(graphics, customBadge.getResourceLocation(), 0, 0, 0.0F, 0.0F, badgeWidth, badgeHeight, badgeWidth, badgeHeight, colors.white());
+            } else {
+                icons.blitLayer(graphics, MinimapIconAtlas.Icon.BADGE, MinimapIconAtlas.LAYER_INTERIOR, 0, 0, colors.badgeInterior());
+                icons.blitLayer(graphics, MinimapIconAtlas.Icon.BADGE, MinimapIconAtlas.LAYER_FILL, 0, 0, north ? colors.frameDetail() : colors.frame());
+                icons.blitLayer(graphics, MinimapIconAtlas.Icon.BADGE, MinimapIconAtlas.LAYER_SHADE, 0, 0, colors.white());
+                icons.blitLayer(graphics, MinimapIconAtlas.Icon.BADGE, MinimapIconAtlas.LAYER_OUTLINE, 0, 0, colors.frameOutline());
+            }
+            int letterColor = north ? colors.northText() : colors.directionText();
+            // Badge textures can have their letters already, so letters without alpha get left out. The font of older
+            // Minecraft versions draws colors with almost no alpha fully opaque, so letters below that alpha get left out too.
+            if ((letterColor >>> 24) >= MIN_TEXT_ALPHA) {
+                String letter = I18n.get("spiffyhud.elements.minimap.direction." + DIRECTION_KEYS[direction]);
+                // Glyphs are 7 pixels high and have one pixel of spacing on their right, which does not count for centering
+                pose.translate(Math.round((badgeWidth - (font.width(letter) - 1)) / 2.0F), Math.round((badgeHeight - 7) / 2.0F), 0.0F);
+                graphics.drawString(font, letter, 0, 0, letterColor, false);
+            }
             pose.popPose();
         }
     }
