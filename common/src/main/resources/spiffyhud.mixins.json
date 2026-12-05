@@ -19,14 +19,17 @@
     "client.MixinGui",
     "client.MixinGuiGraphics",
     "client.MixinGuiRenderer",
+    "client.MixinInputConstants",
     "client.MixinLayout",
     "client.MixinLayoutEditorUI",
     "client.MixinLivingEntityRenderer",
     "client.MixinLocalPlayer",
     "client.MixinMinecraft",
+    "client.MixinRenderSystem",
     "client.MixinScreenCustomization",
     "client.MixinScreenCustomizationLayer",
-    "client.MixinVanillaWidgetEditorElement"
+    "client.MixinVanillaWidgetEditorElement",
+    "client.MixinWindow"
   ],
   "mixins": [
   ],
