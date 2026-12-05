@@ -2,6 +2,7 @@ package de.keksuccino.spiffyhud.util.rendering;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
@@ -58,6 +59,44 @@ public class SpiffyRenderUtils {
 
         RenderSystem.disableBlend();
 
+    }
+
+    /**
+     * Moves a GUI position to the closest real pixel of the screen, so pixel art that moves around keeps all its pixels the same size.
+     */
+    public static float snapToPixel(float guiPosition) {
+        return snapToPixel(guiPosition, Minecraft.getInstance().getWindow().getGuiScale());
+    }
+
+    public static float snapToPixel(float guiPosition, double guiScale) {
+        if (guiScale <= 0.0D) return guiPosition;
+        return (float) (Math.round(guiPosition * guiScale) / guiScale);
+    }
+
+    /**
+     * Rounds the scale of pixel art, so every pixel of the art covers the same whole number of real pixels of the screen, at least one.
+     * Other scales, like 0.8 at a GUI scale of 2, would draw some pixels of the art bigger than others.
+     */
+    public static float snapScaleToPixels(float scale) {
+        return snapScaleToPixels(scale, Minecraft.getInstance().getWindow().getGuiScale());
+    }
+
+    public static float snapScaleToPixels(float scale, double guiScale) {
+        if (guiScale <= 0.0D) return scale;
+        return (float) (Math.max(1L, Math.round(scale * guiScale)) / guiScale);
+    }
+
+    /**
+     * Like {@link #snapScaleToPixels(float)}, but rounds down, so pixel art never gets bigger than the given scale, except for the minimum of one screen pixel.
+     */
+    public static float snapScaleDownToPixels(float scale) {
+        return snapScaleDownToPixels(scale, Minecraft.getInstance().getWindow().getGuiScale());
+    }
+
+    public static float snapScaleDownToPixels(float scale, double guiScale) {
+        if (guiScale <= 0.0D) return scale;
+        // The tiny extra keeps scales that are whole numbers of screen pixels from getting rounded down by float errors
+        return (float) (Math.max(1L, (long) Math.floor(scale * guiScale + 1.0E-4D)) / guiScale);
     }
 
 }

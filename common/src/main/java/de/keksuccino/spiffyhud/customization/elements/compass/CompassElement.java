@@ -13,10 +13,16 @@ import de.keksuccino.fancymenu.util.resource.ResourceSupplier;
 import de.keksuccino.fancymenu.util.resource.resources.texture.ITexture;
 import de.keksuccino.spiffyhud.compat.xaerominimap.XaeroMinimapCompat;
 import de.keksuccino.spiffyhud.compat.xaerominimap.XaeroWaypoint;
+import de.keksuccino.spiffyhud.compat.xaerominimap.XaeroWaypointBox;
+import de.keksuccino.spiffyhud.customization.elements.minimap.MinimapDesign;
+import de.keksuccino.spiffyhud.customization.elements.minimap.MinimapIconAtlas;
+import de.keksuccino.spiffyhud.customization.elements.minimap.MinimapShape;
+import de.keksuccino.spiffyhud.customization.elements.minimap.MinimapTextures;
 import de.keksuccino.spiffyhud.customization.marker.MarkerData;
 import de.keksuccino.spiffyhud.customization.marker.MarkerStorage;
 import de.keksuccino.spiffyhud.util.death.DeathPointStorage;
 import de.keksuccino.spiffyhud.util.rendering.FlatMobRenderUtils;
+import de.keksuccino.spiffyhud.util.rendering.SpiffyRenderUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -34,23 +40,15 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 
 public class CompassElement extends AbstractElement {
 
     private static final Minecraft MC = Minecraft.getInstance();
 
-    private static final int DEFAULT_BACKGROUND_COLOR = 0xB0101010;
-    private static final int DEFAULT_BAR_COLOR = 0xC0FFFFFF;
-    private static final int DEFAULT_CARDINAL_TICK_COLOR = 0xFFFFFFFF;
-    private static final int DEFAULT_DEGREE_TICK_COLOR = 0xFFFFFFFF;
-    private static final int DEFAULT_MINOR_TICK_COLOR = 0x99FFFFFF;
-    private static final int DEFAULT_CARDINAL_TEXT_COLOR = 0xFFFFFFFF;
-    private static final int DEFAULT_NUMBER_TEXT_COLOR = 0xFFDCDCDC;
-    private static final int DEFAULT_NEEDLE_COLOR = 0xFFFF4545;
-    private static final int DEFAULT_DEATH_POINTER_COLOR = 0xFF66C3FF;
-    private static final int DEFAULT_HOSTILE_DOT_COLOR = 0xFFFF4A4A;
-    private static final int DEFAULT_PASSIVE_DOT_COLOR = 0xFFFFE15A;
+    /** The color of world markers that got no valid color of their own. */
+    private static final int DEFAULT_MARKER_COLOR = 0xFFFF4545;
     private static final int DEFAULT_MARKER_LABEL_BACKGROUND_COLOR = 0xB0000000;
     private static final int MAX_MOB_DOTS_PER_TYPE = 64;
     private static final long MOB_DOTS_REFRESH_RATE_MS = 10L;
@@ -79,22 +77,22 @@ public class CompassElement extends AbstractElement {
     private static final int CURVED_BAR_SLICE_WIDTH = 6;
     private static final int MAX_CURVED_BAR_SLICES = 128;
     private static final float DEGREE_NUMBER_STEP = 30.0F;
+    private static final int DEGREE_NUMBER_COUNT = 12;
     private static final float DEGREE_NUMBER_MIN_GAP = 2.0F;
+    private static final String[] CARDINAL_LETTERS = {"N", "E", "S", "W"};
+    private static final float[] CARDINAL_ANGLES = {0.0F, 90.0F, 180.0F, 270.0F};
+    private static final float MIN_TICK_LINE_LENGTH = 0.0F;
+    private static final float MAX_TICK_LINE_LENGTH = 100.0F;
+    /** Text of the single row layout has its normal size when its row is this high, and grows and shrinks with it. */
+    private static final float SINGLE_ROW_TEXT_ROOM = 11.0F;
+    /** The space between the row of text of the single row layout and tick lines at an edge. */
+    private static final int SINGLE_ROW_TEXT_GAP = 1;
+    /** The height at which the icons of designs with art have their normal size. Taller compasses get bigger icons. */
+    private static final float ART_ICON_REFERENCE_HEIGHT = 60.0F;
 
     public static final String DEFAULT_FIELD_OF_VIEW_STRING = "360";
     public static final String DEFAULT_DEGREE_OFFSET_STRING = "0";
     public static final String DEFAULT_CURVATURE_STRING = "0";
-    public static final String DEFAULT_BACKGROUND_COLOR_STRING = "#B0101010";
-    public static final String DEFAULT_BAR_COLOR_STRING = "#C0FFFFFF";
-    public static final String DEFAULT_CARDINAL_TICK_COLOR_STRING = "#FFFFFFFF";
-    public static final String DEFAULT_DEGREE_TICK_COLOR_STRING = "#FFFFFFFF";
-    public static final String DEFAULT_MINOR_TICK_COLOR_STRING = "#99FFFFFF";
-    public static final String DEFAULT_CARDINAL_TEXT_COLOR_STRING = "#FFFFFFFF";
-    public static final String DEFAULT_NUMBER_TEXT_COLOR_STRING = "#FFDCDCDC";
-    public static final String DEFAULT_NEEDLE_COLOR_STRING = "#FFFF4545";
-    public static final String DEFAULT_DEATH_POINTER_COLOR_STRING = "#FF66C3FF";
-    public static final String DEFAULT_HOSTILE_DOT_COLOR_STRING = "#FFFF4A4A";
-    public static final String DEFAULT_PASSIVE_DOT_COLOR_STRING = "#FFFFE15A";
     public static final String DEFAULT_DOT_SCALE_STRING = "1.0";
     public static final String DEFAULT_TEXT_SCALE_STRING = "1.0";
     public static final String DEFAULT_TICK_OFFSET_STRING = "0";
@@ -112,6 +110,9 @@ public class CompassElement extends AbstractElement {
     private static final int XAERO_WAYPOINT_PREVIEW_COLOR_NEAR = 0xFF55FF55;
     private static final int XAERO_WAYPOINT_PREVIEW_COLOR_FAR = 0xFFFFAA00;
     private static final Comparator<ResolvedWaypoint> XAERO_WAYPOINTS_FAR_TO_NEAR = Comparator.comparingDouble(ResolvedWaypoint::distanceMeters).reversed();
+    private static final Comparator<PlateLabel> PLATE_LABELS_LEFT_TO_RIGHT = Comparator.comparingDouble(PlateLabel::centerX);
+    /** The space between distance labels on plates that sit next to or below each other. */
+    private static final float PLATE_LABEL_SPACING = 1.0F;
     private static final float DEFAULT_FIELD_OF_VIEW = Float.parseFloat(DEFAULT_FIELD_OF_VIEW_STRING);
     private static final float DEFAULT_DEGREE_OFFSET = Float.parseFloat(DEFAULT_DEGREE_OFFSET_STRING);
     private static final float DEFAULT_CURVATURE = Float.parseFloat(DEFAULT_CURVATURE_STRING);
@@ -119,18 +120,24 @@ public class CompassElement extends AbstractElement {
     @NotNull public String fieldOfView = DEFAULT_FIELD_OF_VIEW_STRING;
     @NotNull public String degreeOffset = DEFAULT_DEGREE_OFFSET_STRING;
     @NotNull public String curvature = DEFAULT_CURVATURE_STRING;
-    @NotNull public String backgroundColor = DEFAULT_BACKGROUND_COLOR_STRING;
-    @NotNull public String barColor = DEFAULT_BAR_COLOR_STRING;
+    /** The design that got applied last. Decides how the compass gets drawn, while the colors are settings of their own. */
+    @NotNull public CompassDesign design = CompassDesign.DEFAULT;
+    @NotNull public String backgroundColor = CompassDesign.DEFAULT.palette.background();
+    @NotNull public String frameColor = CompassDesign.DEFAULT.palette.frame();
+    @NotNull public String frameOutlineColor = CompassDesign.DEFAULT.palette.frameOutline();
+    @NotNull public String frameDetailColor = CompassDesign.DEFAULT.palette.frameDetail();
+    @NotNull public String barColor = CompassDesign.DEFAULT.palette.bar();
     @Nullable public ResourceSupplier<ITexture> barTexture;
-    @NotNull public String cardinalTickColor = DEFAULT_CARDINAL_TICK_COLOR_STRING;
+    @NotNull public String cardinalTickColor = CompassDesign.DEFAULT.palette.cardinalTicks();
     @Nullable public ResourceSupplier<ITexture> cardinalTickTexture;
-    @NotNull public String degreeTickColor = DEFAULT_DEGREE_TICK_COLOR_STRING;
+    @NotNull public String degreeTickColor = CompassDesign.DEFAULT.palette.degreeTicks();
     @Nullable public ResourceSupplier<ITexture> degreeTickTexture;
-    @NotNull public String minorTickColor = DEFAULT_MINOR_TICK_COLOR_STRING;
+    @NotNull public String minorTickColor = CompassDesign.DEFAULT.palette.minorTicks();
     @Nullable public ResourceSupplier<ITexture> minorTickTexture;
-    @NotNull public String cardinalTextColor = DEFAULT_CARDINAL_TEXT_COLOR_STRING;
-    @NotNull public String numberTextColor = DEFAULT_NUMBER_TEXT_COLOR_STRING;
-    @NotNull public String needleColor = DEFAULT_NEEDLE_COLOR_STRING;
+    @NotNull public String cardinalTextColor = CompassDesign.DEFAULT.palette.cardinalText();
+    @NotNull public String northTextColor = CompassDesign.DEFAULT.palette.northText();
+    @NotNull public String numberTextColor = CompassDesign.DEFAULT.palette.degreeText();
+    @NotNull public String needleColor = CompassDesign.DEFAULT.palette.needle();
     @Nullable public ResourceSupplier<ITexture> northCardinalTexture;
     @Nullable public ResourceSupplier<ITexture> eastCardinalTexture;
     @Nullable public ResourceSupplier<ITexture> southCardinalTexture;
@@ -171,19 +178,19 @@ public class CompassElement extends AbstractElement {
     public boolean needleEnabled = true;
     public boolean cardinalTextEnabled = true;
     public boolean degreeNumbersEnabled = true;
-    public boolean cardinalOutlineEnabled = true;
-    public boolean degreeOutlineEnabled = true;
+    public boolean cardinalOutlineEnabled = CompassDesign.DEFAULT.options.outlinedText();
+    public boolean degreeOutlineEnabled = CompassDesign.DEFAULT.options.outlinedText();
     public boolean deathPointerEnabled = true;
     public boolean worldMarkersEnabled = true;
     public boolean markerLabelsEnabled = true;
-    public boolean markerLabelOutlineEnabled = true;
+    public boolean markerLabelOutlineEnabled = CompassDesign.DEFAULT.options.outlinedText();
     public boolean deathPointerLabelEnabled = true;
-    public boolean deathPointerLabelOutlineEnabled = true;
-    @NotNull public String deathPointerColor = DEFAULT_DEATH_POINTER_COLOR_STRING;
+    public boolean deathPointerLabelOutlineEnabled = CompassDesign.DEFAULT.options.outlinedText();
+    @NotNull public String deathPointerColor = CompassDesign.DEFAULT.palette.deathPointer();
     public boolean hostileDotsEnabled = true;
     public boolean passiveDotsEnabled = true;
-    @NotNull public String hostileDotsColor = DEFAULT_HOSTILE_DOT_COLOR_STRING;
-    @NotNull public String passiveDotsColor = DEFAULT_PASSIVE_DOT_COLOR_STRING;
+    @NotNull public String hostileDotsColor = CompassDesign.DEFAULT.palette.hostileDots();
+    @NotNull public String passiveDotsColor = CompassDesign.DEFAULT.palette.passiveDots();
     @NotNull public String hostileDotsRange = DEFAULT_HOSTILE_DOT_RANGE_STRING;
     @NotNull public String passiveDotsRange = DEFAULT_PASSIVE_DOT_RANGE_STRING;
     public boolean hostileDotsShowHeads = false;
@@ -194,7 +201,14 @@ public class CompassElement extends AbstractElement {
     @NotNull public String xaeroWaypointScale = DEFAULT_DOT_SCALE_STRING;
     @NotNull public String xaeroWaypointYOffset = DEFAULT_TEXT_OFFSET_STRING;
     public boolean xaeroWaypointLabelsEnabled = true;
-    public boolean xaeroWaypointLabelOutlineEnabled = true;
+    public boolean xaeroWaypointLabelOutlineEnabled = CompassDesign.DEFAULT.options.outlinedText();
+    @NotNull public TextLayout textLayout = CompassDesign.DEFAULT.options.textLayout();
+    @NotNull public TickLinePosition tickLinePosition = CompassDesign.DEFAULT.options.tickLinePosition();
+    @NotNull public String tickLineLength = CompassDesign.DEFAULT.options.tickLineLength();
+    public boolean shadowsEnabled = CompassDesign.DEFAULT.options.shadows();
+    public boolean pixelPerfectText = CompassDesign.DEFAULT.options.pixelPerfectText();
+    public boolean labelPlatesEnabled = CompassDesign.DEFAULT.options.labelPlates();
+    @NotNull public NeedleStyle needleStyle = CompassDesign.DEFAULT.options.needleStyle();
     @NotNull public String xaeroWaypointLabelScale = DEFAULT_TEXT_SCALE_STRING;
     @NotNull public String xaeroWaypointLabelXOffset = DEFAULT_TEXT_OFFSET_STRING;
     @NotNull public String xaeroWaypointLabelYOffset = DEFAULT_TEXT_OFFSET_STRING;
@@ -204,6 +218,8 @@ public class CompassElement extends AbstractElement {
     @Nullable private Mob previewPassiveMob;
     @Nullable private MobDots cachedMobDots;
     private long lastMobDotsCacheTime = -1L;
+    /** The distance labels on plates of the current frame. They get drawn together at the end, so they never cover each other. */
+    private final List<PlateLabel> plateLabels = new ArrayList<>();
 
     public CompassElement(@NotNull ElementBuilder<?, ?> builder) {
         super(builder);
@@ -240,20 +256,35 @@ public class CompassElement extends AbstractElement {
         ResolvedColors colors = this.resolveColors();
 
         RenderSystem.enableBlend();
+        this.plateLabels.clear();
 
         wrapDepthTestLocked(false, () -> {
             if (this.backgroundEnabled) {
                 this.drawBackground(graphics, layout, colors.backgroundColor());
             }
-            if (this.barEnabled) {
-                this.drawBar(graphics, layout, colors.barColor(), reading);
+            // The frame of designs with art covers the edges of the scale, so the scale stays inside of it
+            MinimapTextures.FrameTexture frame = layout.frame();
+            if (frame != null) {
+                graphics.enableScissor(layout.x(), layout.y(), layout.x() + layout.width(), layout.y() + layout.height());
             }
-            this.drawGradeLines(graphics, layout, colors, reading);
-            if (this.cardinalTextEnabled) {
-                this.drawCardinalLabels(graphics, layout, colors, reading);
+            try {
+                if (this.barEnabled) {
+                    this.drawBar(graphics, layout, colors.barColor(), reading);
+                }
+                this.drawGradeLines(graphics, layout, colors, reading);
+                if (this.cardinalTextEnabled) {
+                    this.drawCardinalLabels(graphics, layout, colors, reading);
+                }
+                if (this.degreeNumbersEnabled) {
+                    this.drawDegreeNumbers(graphics, layout, colors, reading);
+                }
+            } finally {
+                if (frame != null) {
+                    graphics.disableScissor();
+                }
             }
-            if (this.degreeNumbersEnabled) {
-                this.drawDegreeNumbers(graphics, layout, colors, reading);
+            if (frame != null) {
+                CompassArt.drawPanelFrame(graphics, frame, layout.outerX(), layout.outerY(), colors.frameColor(), colors.frameOutlineColor(), colors.frameDetailColor(), colors.white());
             }
         });
 
@@ -267,8 +298,8 @@ public class CompassElement extends AbstractElement {
                 this.drawNeedle(graphics, layout, colors, reading);
             }
             if (!resolvedMarkers.isEmpty()) {
-                this.drawMarkerDots(graphics, layout, resolvedMarkers);
-                this.drawMarkerNeedles(graphics, layout, resolvedMarkers);
+                this.drawMarkerDots(graphics, layout, colors, resolvedMarkers);
+                this.drawMarkerNeedles(graphics, layout, colors, resolvedMarkers);
                 if (this.markerLabelsEnabled) {
                     this.drawMarkerLabels(graphics, layout, resolvedMarkers, colors);
                 }
@@ -277,9 +308,48 @@ public class CompassElement extends AbstractElement {
                 this.drawXaeroWaypoints(graphics, layout, xaeroWaypoints, colors);
             }
             this.drawDeathNeedle(graphics, layout, reading, deathPointer, colors);
+            if (!this.plateLabels.isEmpty()) {
+                this.drawPlateLabels(graphics, layout, colors);
+            }
             RenderingUtils.resetShaderColor(graphics);
         });
 
+    }
+
+    /**
+     * Gives the compass the look of a design: its colors and its {@link CompassDesign.Options}.
+     */
+    public void applyDesign(@NotNull CompassDesign design) {
+        CompassDesign.Palette palette = design.palette;
+        this.design = design;
+        this.backgroundColor = palette.background();
+        this.frameColor = palette.frame();
+        this.frameOutlineColor = palette.frameOutline();
+        this.frameDetailColor = palette.frameDetail();
+        this.barColor = palette.bar();
+        this.cardinalTickColor = palette.cardinalTicks();
+        this.degreeTickColor = palette.degreeTicks();
+        this.minorTickColor = palette.minorTicks();
+        this.cardinalTextColor = palette.cardinalText();
+        this.northTextColor = palette.northText();
+        this.numberTextColor = palette.degreeText();
+        this.needleColor = palette.needle();
+        this.deathPointerColor = palette.deathPointer();
+        this.hostileDotsColor = palette.hostileDots();
+        this.passiveDotsColor = palette.passiveDots();
+        CompassDesign.Options options = design.options;
+        this.textLayout = options.textLayout();
+        this.tickLinePosition = options.tickLinePosition();
+        this.tickLineLength = options.tickLineLength();
+        this.shadowsEnabled = options.shadows();
+        this.pixelPerfectText = options.pixelPerfectText();
+        this.labelPlatesEnabled = options.labelPlates();
+        this.needleStyle = options.needleStyle();
+        this.cardinalOutlineEnabled = options.outlinedText();
+        this.degreeOutlineEnabled = options.outlinedText();
+        this.markerLabelOutlineEnabled = options.outlinedText();
+        this.deathPointerLabelOutlineEnabled = options.outlinedText();
+        this.xaeroWaypointLabelOutlineEnabled = options.outlinedText();
     }
 
     private static void wrapDepthTestLocked(boolean enableDepthTest, Runnable wrapped) {
@@ -299,6 +369,11 @@ public class CompassElement extends AbstractElement {
     }
 
     private void drawBackground(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, int color) {
+        MinimapTextures.FrameTexture frame = layout.frame();
+        if (frame != null) {
+            CompassArt.drawPanelBackground(graphics, frame, layout.outerX(), layout.outerY(), color);
+            return;
+        }
         graphics.fill(layout.x(), layout.y(), layout.x() + layout.width(), layout.y() + layout.height(), color);
     }
 
@@ -414,32 +489,30 @@ public class CompassElement extends AbstractElement {
                     if (!drawCardinal) {
                         continue;
                     }
-                    this.drawTick(graphics, layout, relative, layout.majorTickHalfHeight(), colors.cardinalTickColor(), this.cardinalTickTexture, cardinalTickOffset);
+                    this.drawTick(graphics, layout, relative, layout.majorTickTop(), layout.majorTickBottom(), colors.cardinalTickColor(), this.cardinalTickTexture, cardinalTickOffset);
                 } else {
                     if (!drawDegree) {
                         continue;
                     }
-                    this.drawTick(graphics, layout, relative, layout.majorTickHalfHeight(), colors.degreeTickColor(), this.degreeTickTexture, degreeTickOffset);
+                    this.drawTick(graphics, layout, relative, layout.majorTickTop(), layout.majorTickBottom(), colors.degreeTickColor(), this.degreeTickTexture, degreeTickOffset);
                 }
             } else {
                 if (!drawMinor) {
                     continue;
                 }
-                this.drawTick(graphics, layout, relative, layout.minorTickHalfHeight(), colors.minorTickColor(), this.minorTickTexture, minorTickOffset);
+                this.drawTick(graphics, layout, relative, layout.minorTickTop(), layout.minorTickBottom(), colors.minorTickColor(), this.minorTickTexture, minorTickOffset);
             }
         }
     }
 
-    private void drawTick(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, float relativeDegrees, int halfHeight, int color, @Nullable ResourceSupplier<ITexture> texture, float offsetY) {
+    private void drawTick(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, float relativeDegrees, int top, int bottom, int color, @Nullable ResourceSupplier<ITexture> texture, float offsetY) {
         float x = this.computeScreenX(layout, relativeDegrees);
         if (this.drawTickTexture(graphics, layout, x, texture, offsetY)) {
             return;
         }
         int xi = Mth.clamp(Mth.floor(x), layout.x(), layout.x() + layout.width() - 1);
         int offset = Mth.floor(offsetY);
-        int top = layout.barCenterY() - halfHeight + offset;
-        int bottom = layout.barCenterY() + halfHeight + offset;
-        graphics.fill(xi, top, xi + 1, bottom, color);
+        CompassArt.drawLine(graphics, xi, top + offset, bottom + offset, color, this.shadowsEnabled);
     }
 
     private boolean drawTickTexture(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, float centerX, @Nullable ResourceSupplier<ITexture> supplier, float offsetY) {
@@ -462,11 +535,9 @@ public class CompassElement extends AbstractElement {
     }
 
     private void drawCardinalLabels(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull ResolvedColors colors, @NotNull CompassReading reading) {
-        String[] labels = {"N", "E", "S", "W"};
-        float[] angles = {0F, 90F, 180F, 270F};
         float offset = this.resolveCardinalTextYOffset();
-        for (int i = 0; i < labels.length; i++) {
-            this.drawCardinal(graphics, layout, angles[i], labels[i], colors.cardinalTextColor(), reading, offset);
+        for (int i = 0; i < CARDINAL_LETTERS.length; i++) {
+            this.drawCardinal(graphics, layout, CARDINAL_ANGLES[i], CARDINAL_LETTERS[i], (i == 0) ? colors.northTextColor() : colors.cardinalTextColor(), reading, offset);
         }
     }
 
@@ -487,41 +558,72 @@ public class CompassElement extends AbstractElement {
     private void drawDegreeNumbers(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull ResolvedColors colors, @NotNull CompassReading reading) {
         float offset = this.resolveDegreeTextYOffset();
         float heading = reading.headingDegrees();
-        // Numbers sit on every multiple of 30 degrees. Each side gets drawn from the center outward,
-        // so when numbers overlap near the edges, the ones closer to the center stay.
-        float firstRightRelative = Mth.positiveModulo(-heading, DEGREE_NUMBER_STEP);
-        float rightEdge = Float.NEGATIVE_INFINITY;
-        for (float relative = firstRightRelative; relative < 180.0F; relative += DEGREE_NUMBER_STEP) {
-            rightEdge = this.drawDegreeNumber(graphics, layout, colors, heading, relative, offset, rightEdge, false);
-        }
-        float leftEdge = Float.POSITIVE_INFINITY;
-        for (float relative = firstRightRelative - DEGREE_NUMBER_STEP; relative >= -180.0F; relative -= DEGREE_NUMBER_STEP) {
-            leftEdge = this.drawDegreeNumber(graphics, layout, colors, heading, relative, offset, leftEdge, true);
+        // Numbers sit on every multiple of 30 degrees and get drawn from the center outward, so when numbers would overlap, the ones closer
+        // to the center stay. That happens with curvature, which squeezes them together toward the edges, and in a single row,
+        // where they also share their row with the letters.
+        boolean singleRow = (this.textLayout == TextLayout.SINGLE_ROW);
+        float[] taken = (singleRow || layout.projection().isCurved()) ? new float[(CARDINAL_LETTERS.length + DEGREE_NUMBER_COUNT) * 2] : null;
+        int takenCount = singleRow ? this.addCardinalLetterEdges(layout, heading, taken) : 0;
+        float right = Mth.positiveModulo(-heading, DEGREE_NUMBER_STEP);
+        float left = right - DEGREE_NUMBER_STEP;
+        while ((right < 180.0F) || (left >= -180.0F)) {
+            boolean rightIsCloser = (right < 180.0F) && ((left < -180.0F) || (right <= -left));
+            float relative = rightIsCloser ? right : left;
+            if (rightIsCloser) {
+                right += DEGREE_NUMBER_STEP;
+            } else {
+                left -= DEGREE_NUMBER_STEP;
+            }
+            takenCount = this.drawDegreeNumber(graphics, layout, colors, heading, relative, offset, taken, takenCount);
         }
     }
 
     /**
-     * Draws the degree number at the given angle, unless it's a cardinal direction or out of view.
-     * With curvature, it also skips numbers that would overlap the number drawn before them on the same side,
-     * because curvature squeezes the numbers together toward the edges.
-     * @return The outer edge of the drawn number, or the given previous edge if nothing got drawn.
+     * Adds the left and right edge of every cardinal letter in view to the given edges, if the letters are on.
+     * @return The new number of edges.
      */
-    private float drawDegreeNumber(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull ResolvedColors colors, float headingDegrees, float relativeDegrees, float offsetY, float previousEdge, boolean leftSide) {
+    private int addCardinalLetterEdges(@NotNull CompassLayout layout, float headingDegrees, float @NotNull [] edges) {
+        int count = 0;
+        if (!this.cardinalTextEnabled) {
+            return count;
+        }
+        for (int i = 0; i < CARDINAL_LETTERS.length; i++) {
+            float relative = this.relativeToHeading(CARDINAL_ANGLES[i], headingDegrees);
+            if (!this.isWithinFieldOfView(layout, relative)) {
+                continue;
+            }
+            float centerX = this.computeScreenX(layout, relative);
+            float halfWidth = (MC.font.width(CARDINAL_LETTERS[i]) * layout.cardinalScale()) / 2.0F;
+            edges[count++] = centerX - halfWidth;
+            edges[count++] = centerX + halfWidth;
+        }
+        return count;
+    }
+
+    /**
+     * Draws the degree number at the given angle, unless it's a cardinal direction, out of view, or would overlap something that's already in its row.
+     * @param taken The left and right edges of what's already in the row, two numbers each, or null if numbers may overlap.
+     * @return The new number of taken edges.
+     */
+    private int drawDegreeNumber(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull ResolvedColors colors, float headingDegrees, float relativeDegrees, float offsetY, float @Nullable [] taken, int takenCount) {
         int absolute = Math.round(normalizeUnsignedDegrees(headingDegrees + relativeDegrees)) % 360;
         if (((absolute % 90) == 0) || !this.isWithinFieldOfView(layout, relativeDegrees)) {
-            return previousEdge;
+            return takenCount;
         }
         String label = Integer.toString(absolute);
         float centerX = this.computeScreenX(layout, relativeDegrees);
         float halfWidth = (MC.font.width(label) * layout.degreeNumberScale()) / 2.0F;
-        if (layout.projection().isCurved()) {
-            boolean overlaps = leftSide ? ((centerX + halfWidth + DEGREE_NUMBER_MIN_GAP) > previousEdge) : ((centerX - halfWidth - DEGREE_NUMBER_MIN_GAP) < previousEdge);
-            if (overlaps) {
-                return previousEdge;
+        if (taken != null) {
+            for (int i = 0; i < takenCount; i += 2) {
+                if (((centerX + halfWidth + DEGREE_NUMBER_MIN_GAP) > taken[i]) && ((centerX - halfWidth - DEGREE_NUMBER_MIN_GAP) < taken[i + 1])) {
+                    return takenCount;
+                }
             }
+            taken[takenCount++] = centerX - halfWidth;
+            taken[takenCount++] = centerX + halfWidth;
         }
         this.drawScaledCenteredString(graphics, label, centerX, layout.degreeNumberCenterY() + offsetY, layout.degreeNumberScale(), colors.degreeNumberTextColor(), this.degreeOutlineEnabled);
-        return leftSide ? (centerX - halfWidth) : (centerX + halfWidth);
+        return takenCount;
     }
 
     private void drawMobDots(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull ResolvedColors colors, @NotNull MobDots dots) {
@@ -532,8 +634,10 @@ public class CompassElement extends AbstractElement {
         float maxY = layout.y() + layout.height();
         float markerCenter = layout.y() + layout.height() / 2.0F;
         float baseDiameter = this.computeBaseDotDiameter(layout);
-        float hostileRadius = this.computeScaledRadius(baseDiameter, this.resolveHostileDotScale());
-        float passiveRadius = this.computeScaledRadius(baseDiameter, this.resolvePassiveDotScale());
+        float hostileScale = this.resolveHostileDotScale();
+        float passiveScale = this.resolvePassiveDotScale();
+        float hostileRadius = this.computeScaledRadius(baseDiameter, hostileScale);
+        float passiveRadius = this.computeScaledRadius(baseDiameter, passiveScale);
         float hostileOffset = this.resolveHostileDotsYOffset();
         float passiveOffset = this.resolvePassiveDotsYOffset();
         boolean drawHostileHeads = this.hostileDotsShowHeads;
@@ -542,7 +646,7 @@ public class CompassElement extends AbstractElement {
             for (MobDotData data : dots.hostileDots()) {
                 float animatedCenter = moveWithDistance ? this.computeDotCenterY(minY, maxY, data.distanceRatio()) : markerCenter;
                 float centerY = animatedCenter + hostileOffset;
-                this.drawMobDot(graphics, layout, data, centerY, hostileRadius, drawHostileHeads, colors.hostileDotColor(), this.hostileDotTexture);
+                this.drawMobDot(graphics, layout, colors, data, centerY, hostileRadius, hostileScale, drawHostileHeads, colors.hostileDotColor(), this.hostileDotTexture);
             }
         }
         boolean drawPassiveHeads = this.passiveDotsShowHeads;
@@ -550,7 +654,7 @@ public class CompassElement extends AbstractElement {
             for (MobDotData data : dots.passiveDots()) {
                 float animatedCenter = moveWithDistance ? this.computeDotCenterY(minY, maxY, data.distanceRatio()) : markerCenter;
                 float centerY = animatedCenter + passiveOffset;
-                this.drawMobDot(graphics, layout, data, centerY, passiveRadius, drawPassiveHeads, colors.passiveDotColor(), this.passiveDotTexture);
+                this.drawMobDot(graphics, layout, colors, data, centerY, passiveRadius, passiveScale, drawPassiveHeads, colors.passiveDotColor(), this.passiveDotTexture);
             }
         }
     }
@@ -561,7 +665,26 @@ public class CompassElement extends AbstractElement {
     }
 
     private float computeBaseDotDiameter(@NotNull CompassLayout layout) {
+        return this.computeBaseIconDiameter(layout, MinimapIconAtlas.Icon.DOT);
+    }
+
+    /**
+     * Designs with art draw their dots and markers as icons, which have the size of their art at the normal icon scale.
+     * Other designs size them by the height of the compass.
+     */
+    private float computeBaseIconDiameter(@NotNull CompassLayout layout, @NotNull MinimapIconAtlas.Icon icon) {
+        MinimapTextures.IconTexture icons = layout.icons();
+        if (icons != null) {
+            return icons.atlas().getIconWidth(icon) * layout.iconScale();
+        }
         return Mth.clamp(layout.height() * 0.12F, BASE_DOT_DIAMETER_MIN, BASE_DOT_DIAMETER_MAX);
+    }
+
+    /**
+     * The scale of an icon of a design with art, for an icon that has its own scale setting.
+     */
+    private float computeArtIconScale(@NotNull CompassLayout layout, float scaleSetting) {
+        return SpiffyRenderUtils.snapScaleToPixels(layout.iconScale() * scaleSetting);
     }
 
     private float computeScaledRadius(float baseDiameter, float scaleMultiplier) {
@@ -569,7 +692,7 @@ public class CompassElement extends AbstractElement {
         return Math.max(1.0F, scaledDiameter / 2.0F);
     }
 
-    private void drawMobDot(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull MobDotData data, float centerY, float radius, boolean drawHead, int color, @Nullable ResourceSupplier<ITexture> texture) {
+    private void drawMobDot(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull ResolvedColors colors, @NotNull MobDotData data, float centerY, float radius, float scaleSetting, boolean drawHead, int color, @Nullable ResourceSupplier<ITexture> texture) {
         if (!this.isWithinFieldOfView(layout, data.relativeDegrees())) {
             return;
         }
@@ -582,22 +705,40 @@ public class CompassElement extends AbstractElement {
         if (this.drawDotTexture(graphics, bounds, texture)) {
             return;
         }
+        if (this.drawArtIcon(graphics, layout, colors, bounds, MinimapIconAtlas.Icon.DOT, scaleSetting, color)) {
+            return;
+        }
         graphics.fill(bounds.left(), bounds.top(), bounds.left() + bounds.size(), bounds.top() + bounds.size(), color);
     }
 
-    private void drawMarkerDots(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull List<ResolvedMarker> markers) {
-        float baseDiameter = this.computeBaseDotDiameter(layout);
+    /**
+     * Draws the icon of a design with art in the middle of the given bounds.
+     * @return False if the design has no art, so nothing got drawn.
+     */
+    private boolean drawArtIcon(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull ResolvedColors colors, @NotNull DotBounds bounds, @NotNull MinimapIconAtlas.Icon icon, float scaleSetting, int color) {
+        MinimapTextures.IconTexture icons = layout.icons();
+        if (icons == null) {
+            return false;
+        }
+        float centerX = bounds.left() + bounds.size() / 2.0F;
+        float centerY = bounds.top() + bounds.size() / 2.0F;
+        CompassArt.drawIcon(graphics, icons, icon, centerX, centerY, this.computeArtIconScale(layout, scaleSetting), color, colors.frameOutlineColor(), colors.white());
+        return true;
+    }
+
+    private void drawMarkerDots(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull ResolvedColors colors, @NotNull List<ResolvedMarker> markers) {
+        float baseDiameter = this.computeBaseIconDiameter(layout, MinimapIconAtlas.Icon.MARKER);
         float radius = this.computeScaledRadius(baseDiameter, this.resolveMarkerDotScale());
         float centerY = layout.y() + layout.height() / 2.0F + this.resolveMarkerDotYOffset();
         for (ResolvedMarker marker : markers) {
             if (marker.showAsNeedle()) {
                 continue;
             }
-            this.drawMarkerDot(graphics, layout, marker, centerY, radius);
+            this.drawMarkerDot(graphics, layout, colors, marker, centerY, radius);
         }
     }
 
-    private void drawMarkerDot(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull ResolvedMarker marker, float centerY, float radius) {
+    private void drawMarkerDot(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull ResolvedColors colors, @NotNull ResolvedMarker marker, float centerY, float radius) {
         float centerX = this.computeScreenX(layout, marker.relativeDegrees());
         int size = Math.max(2, Mth.ceil(radius * 2.0F));
         DotBounds bounds = this.computeDotBounds(layout, centerX, centerY, radius, size);
@@ -608,20 +749,23 @@ public class CompassElement extends AbstractElement {
         if (texture != null && this.drawDotTexture(graphics, bounds, texture)) {
             return;
         }
+        if (this.drawArtIcon(graphics, layout, colors, bounds, MinimapIconAtlas.Icon.MARKER, this.resolveMarkerDotScale(), marker.color())) {
+            return;
+        }
         graphics.fill(bounds.left(), bounds.top(), bounds.left() + bounds.size(), bounds.top() + bounds.size(), marker.color());
     }
 
-    private void drawMarkerNeedles(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull List<ResolvedMarker> markers) {
+    private void drawMarkerNeedles(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull ResolvedColors colors, @NotNull List<ResolvedMarker> markers) {
         float offset = this.resolveMarkerNeedleYOffset();
         for (ResolvedMarker marker : markers) {
             if (!marker.showAsNeedle()) {
                 continue;
             }
-            this.drawMarkerNeedle(graphics, layout, marker, offset);
+            this.drawMarkerNeedle(graphics, layout, colors, marker, offset);
         }
     }
 
-    private void drawMarkerNeedle(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull ResolvedMarker marker, float offsetY) {
+    private void drawMarkerNeedle(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull ResolvedColors colors, @NotNull ResolvedMarker marker, float offsetY) {
         float centerX = this.computeScreenX(layout, marker.relativeDegrees());
         ResourceSupplier<ITexture> texture = marker.needleTexture();
         if (texture == null) {
@@ -629,6 +773,9 @@ public class CompassElement extends AbstractElement {
         }
         float centerY = layout.y() + layout.height() / 2.0F + offsetY;
         if (texture != null && this.drawNeedleTexture(graphics, layout, centerX, centerY, texture, true, false)) {
+            return;
+        }
+        if (this.drawNeedlePointers(graphics, layout, colors, centerX, offsetY, marker.color())) {
             return;
         }
         int needleWidth = Math.max(1, Mth.floor(layout.width() * 0.008F));
@@ -643,6 +790,10 @@ public class CompassElement extends AbstractElement {
     private void drawMarkerLabels(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout,
                                   @NotNull List<ResolvedMarker> markers, @NotNull ResolvedColors colors) {
         if (markers.isEmpty()) {
+            return;
+        }
+        if (this.labelPlatesEnabled) {
+            this.addPlateMarkerLabels(layout, markers);
             return;
         }
         float baseDiameter = this.computeBaseDotDiameter(layout);
@@ -673,6 +824,63 @@ public class CompassElement extends AbstractElement {
             }
             this.drawMarkerLabel(graphics, label, drawX, drawY, labelScale, textColor, outline);
         }
+    }
+
+    /**
+     * Labels on plates show the distances of all markers below the compass, where they don't cover the scale.
+     */
+    private void addPlateMarkerLabels(@NotNull CompassLayout layout, @NotNull List<ResolvedMarker> markers) {
+        float scaleMultiplier = this.resolveMarkerLabelScaleMultiplier();
+        for (ResolvedMarker marker : markers) {
+            String label = this.formatMarkerDistance(marker.distanceMeters());
+            if (label.isEmpty()) {
+                continue;
+            }
+            boolean showAsNeedle = marker.showAsNeedle();
+            float centerX = this.computeScreenX(layout, marker.relativeDegrees()) + (showAsNeedle ? this.resolveMarkerNeedleLabelXOffset() : this.resolveMarkerDotLabelXOffset());
+            float offsetY = showAsNeedle ? this.resolveMarkerNeedleLabelYOffset() : this.resolveMarkerDotLabelYOffset();
+            this.addPlateLabel(layout, label, centerX, offsetY, scaleMultiplier, this.markerLabelOutlineEnabled);
+        }
+    }
+
+    /**
+     * Adds a distance label on a plate, which gets drawn below the compass by {@link #drawPlateLabels(GuiGraphics, CompassLayout, ResolvedColors)}.
+     */
+    private void addPlateLabel(@NotNull CompassLayout layout, @NotNull String text, float centerX, float offsetY, float scaleMultiplier, boolean outline) {
+        // Labels are at least as big as the normal font, like other text of the HUD, so distances stay easy to read
+        float scale = SpiffyRenderUtils.snapScaleToPixels(Math.max(1.0F, this.computeBaseNumberScale(layout)) * scaleMultiplier);
+        this.plateLabels.add(new PlateLabel(text, centerX, offsetY, scale, outline));
+    }
+
+    /**
+     * Draws the distance labels on plates in rows below the compass. A label that would cover a label to its left goes to the next row,
+     * so labels of things in the same direction stay readable.
+     */
+    private void drawPlateLabels(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull ResolvedColors colors) {
+        Font font = MC.font;
+        boolean shadow = this.shadowsEnabled;
+        this.plateLabels.sort(PLATE_LABELS_LEFT_TO_RIGHT);
+        float rowHeight = 0.0F;
+        for (PlateLabel label : this.plateLabels) {
+            rowHeight = Math.max(rowHeight, CompassArt.getLabelHeight(label.scale(), label.outline(), shadow) + PLATE_LABEL_SPACING);
+        }
+        float[] rowEnds = new float[this.plateLabels.size()];
+        int rows = 0;
+        for (PlateLabel label : this.plateLabels) {
+            float width = CompassArt.getLabelWidth(font, label.text(), label.scale(), label.outline(), shadow);
+            float left = label.centerX() - width / 2.0F;
+            int row = 0;
+            while ((row < rows) && (left < rowEnds[row] + PLATE_LABEL_SPACING)) {
+                row++;
+            }
+            if (row == rows) {
+                rows++;
+            }
+            rowEnds[row] = left + width;
+            float top = layout.outerBottom() + CompassArt.LABEL_GAP + row * rowHeight + label.offsetY();
+            CompassArt.drawLabel(graphics, font, label.text(), label.centerX(), top, label.scale(), colors.degreeNumberTextColor(), colors.backgroundColor(), colors.frameOutlineColor(), this.design.hasRoundIcons(), label.outline(), shadow, this.opacity);
+        }
+        this.plateLabels.clear();
     }
 
     private void drawMarkerLabel(@NotNull GuiGraphics graphics, @NotNull String text, float centerX, float centerY,
@@ -750,11 +958,29 @@ public class CompassElement extends AbstractElement {
         if (this.drawNeedleTexture(graphics, layout, centerX, centerY, this.needleTexture, true, false)) {
             return;
         }
+        if (this.drawNeedlePointers(graphics, layout, colors, centerX, offset, colors.needleColor())) {
+            return;
+        }
         int xi = Mth.clamp(centerX - half, layout.x(), layout.x() + layout.width() - needleWidth);
         RenderSystem.enableBlend();
         int pixelOffset = Mth.floor(offset);
         int top = layout.y() + pixelOffset;
         graphics.fill(xi, top, xi + needleWidth, top + layout.height(), colors.needleColor());
+    }
+
+    /**
+     * Draws a needle as pointers at the top and bottom edge of the compass, if that's the needle style.
+     * @return False if the needle style is a line, so nothing got drawn.
+     */
+    private boolean drawNeedlePointers(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull ResolvedColors colors, float centerX, float offsetY, int color) {
+        MinimapTextures.IconTexture icons = layout.pointerIcons();
+        if (icons == null) {
+            return false;
+        }
+        float clampedX = Mth.clamp(centerX, layout.x(), layout.x() + layout.width() - 1);
+        int offset = Mth.floor(offsetY);
+        CompassArt.drawPointers(graphics, icons, Mth.floor(clampedX) + 0.5F, layout.outerY() + offset, layout.outerBottom() + offset, color, colors.frameOutlineColor(), colors.white());
+        return true;
     }
 
     private void drawDeathNeedle(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull CompassReading reading, @Nullable DeathPointerData pointer, @NotNull ResolvedColors colors) {
@@ -768,6 +994,17 @@ public class CompassElement extends AbstractElement {
         float centerX = layout.projection().screenXUnbounded(relative);
         float offset = this.resolveDeathPointerYOffset();
         float centerY = layout.y() + layout.height() / 2.0F + offset;
+        MinimapTextures.IconTexture icons = layout.icons();
+        if ((icons != null) && (this.resolveTexture(this.deathPointerTexture) == null)) {
+            // Designs with art mark the death point with an X, which only shows up while it's in view
+            float wrapped = Mth.wrapDegrees(relative);
+            if (this.isWithinFieldOfView(layout, wrapped)) {
+                float iconX = this.computeScreenX(layout, wrapped);
+                CompassArt.drawIcon(graphics, icons, MinimapIconAtlas.Icon.CROSS, iconX, centerY, layout.iconScale(), colors.deathNeedleColor(), colors.frameOutlineColor(), colors.white());
+                this.drawDeathPointerLabel(graphics, layout, pointer, iconX, centerY, colors);
+            }
+            return;
+        }
         graphics.enableScissor(layout.x(), layout.y() - 200, layout.x() + layout.width(), layout.y() + layout.height() + 200);
         try {
             boolean textured = this.drawNeedleTexture(graphics, layout, centerX, centerY, this.deathPointerTexture, false, true);
@@ -798,6 +1035,10 @@ public class CompassElement extends AbstractElement {
         int maxX = layout.x() + layout.width();
         if (maxX > minX) {
             drawX = Mth.clamp(drawX, (float) minX, (float) maxX);
+        }
+        if (this.labelPlatesEnabled) {
+            this.addPlateLabel(layout, label, drawX, this.resolveDeathPointerLabelYOffset(), this.resolveDeathPointerLabelScaleMultiplier(), this.deathPointerLabelOutlineEnabled);
+            return;
         }
         float pointerBottom = needleCenterY + layout.height() / 2.0F;
         float drawY = pointerBottom + MARKER_LABEL_NEEDLE_GAP + this.resolveDeathPointerLabelYOffset();
@@ -936,10 +1177,21 @@ public class CompassElement extends AbstractElement {
     }
 
     private void drawScaledCenteredString(@NotNull GuiGraphics graphics, @NotNull String text, float centerX, float centerY, float scale, int color, boolean outline) {
+        this.drawScaledCenteredString(graphics, text, centerX, centerY, scale, color, outline, this.shadowsEnabled);
+    }
+
+    /**
+     * @param shadow If the text gets a shadow while it has no outline.
+     */
+    private void drawScaledCenteredString(@NotNull GuiGraphics graphics, @NotNull String text, float centerX, float centerY, float scale, int color, boolean outline, boolean shadow) {
         if (text.isEmpty() || scale <= 0.0F) {
             return;
         }
         Font font = MC.font;
+        if (this.pixelPerfectText) {
+            CompassArt.drawCenteredText(graphics, font, text, centerX, centerY, scale, color, outline, shadow);
+            return;
+        }
         float textWidth = font.width(text) * scale;
         float textHeight = font.lineHeight * scale;
         float drawX = centerX - (textWidth / 2.0F);
@@ -960,24 +1212,38 @@ public class CompassElement extends AbstractElement {
             graphics.drawString(font, text, 1, 1, blackColor, false);
             graphics.drawString(font, text, -1, 1, blackColor, false);
         }
-        graphics.drawString(font, text, 0, 0, color, false);
+        graphics.drawString(font, text, 0, 0, color, shadow && !outline);
         pose.popPose();
     }
 
     private ResolvedColors resolveColors() {
+        CompassDesign.Palette palette = this.design.palette;
         return new ResolvedColors(
-                this.applyOpacity(parseColor(this.backgroundColor, DEFAULT_BACKGROUND_COLOR)),
-                this.applyOpacity(parseColor(this.barColor, DEFAULT_BAR_COLOR)),
-                this.applyOpacity(parseColor(this.cardinalTickColor, DEFAULT_CARDINAL_TICK_COLOR)),
-                this.applyOpacity(parseColor(this.degreeTickColor, DEFAULT_DEGREE_TICK_COLOR)),
-                this.applyOpacity(parseColor(this.minorTickColor, DEFAULT_MINOR_TICK_COLOR)),
-                this.applyOpacity(parseColor(this.cardinalTextColor, DEFAULT_CARDINAL_TEXT_COLOR)),
-                this.applyOpacity(parseColor(this.numberTextColor, DEFAULT_NUMBER_TEXT_COLOR)),
-                this.applyOpacity(parseColor(this.needleColor, DEFAULT_NEEDLE_COLOR)),
-                this.applyOpacity(parseColor(this.deathPointerColor, DEFAULT_DEATH_POINTER_COLOR)),
-                this.applyOpacity(parseColor(this.hostileDotsColor, DEFAULT_HOSTILE_DOT_COLOR)),
-                this.applyOpacity(parseColor(this.passiveDotsColor, DEFAULT_PASSIVE_DOT_COLOR))
+                this.resolveColor(this.backgroundColor, palette.background()),
+                this.resolveColor(this.frameColor, palette.frame()),
+                this.resolveColor(this.frameOutlineColor, palette.frameOutline()),
+                this.resolveColor(this.frameDetailColor, palette.frameDetail()),
+                this.resolveColor(this.barColor, palette.bar()),
+                this.resolveColor(this.cardinalTickColor, palette.cardinalTicks()),
+                this.resolveColor(this.degreeTickColor, palette.degreeTicks()),
+                this.resolveColor(this.minorTickColor, palette.minorTicks()),
+                this.resolveColor(this.cardinalTextColor, palette.cardinalText()),
+                this.resolveColor(this.northTextColor, palette.northText()),
+                this.resolveColor(this.numberTextColor, palette.degreeText()),
+                this.resolveColor(this.needleColor, palette.needle()),
+                this.resolveColor(this.deathPointerColor, palette.deathPointer()),
+                this.resolveColor(this.hostileDotsColor, palette.hostileDots()),
+                this.resolveColor(this.passiveDotsColor, palette.passiveDots()),
+                this.applyOpacity(0xFFFFFFFF)
         );
+    }
+
+    /**
+     * Returns the color of a color setting with the opacity of the element applied, or the color of the design if the setting is no valid color.
+     */
+    private int resolveColor(@Nullable String configured, @NotNull String designColor) {
+        DrawableColor color = parseDrawableColor(configured);
+        return this.applyOpacity(((color != null) ? color : DrawableColor.of(designColor)).getColorInt());
     }
 
     private int applyOpacity(int argb) {
@@ -988,16 +1254,22 @@ public class CompassElement extends AbstractElement {
     }
 
     private int parseColor(@Nullable String configured, int fallback) {
+        DrawableColor color = parseDrawableColor(configured);
+        return (color != null) ? color.getColorInt() : fallback;
+    }
+
+    @Nullable
+    private static DrawableColor parseDrawableColor(@Nullable String configured) {
         if (configured != null && !configured.isBlank()) {
             String replaced = PlaceholderParser.replacePlaceholders(configured).trim();
             if (!replaced.isEmpty()) {
                 DrawableColor drawable = DrawableColor.of(replaced);
                 if (drawable != DrawableColor.EMPTY) {
-                    return drawable.getColorInt();
+                    return drawable;
                 }
             }
         }
-        return fallback;
+        return null;
     }
 
     private float resolveFieldOfView() {
@@ -1013,6 +1285,14 @@ public class CompassElement extends AbstractElement {
      */
     private float resolveCurvature() {
         return this.resolveClampedFloat(this.curvature, DEFAULT_CURVATURE, MIN_CURVATURE, MAX_CURVATURE) / MAX_CURVATURE;
+    }
+
+    /**
+     * The length of the long tick lines in percent of the height of the scale.
+     */
+    private float resolveTickLineLength() {
+        float designLength = Float.parseFloat(this.design.options.tickLineLength());
+        return this.resolveClampedFloat(this.tickLineLength, designLength, MIN_TICK_LINE_LENGTH, MAX_TICK_LINE_LENGTH);
     }
 
     private float resolveHostileDotScale() {
@@ -1188,6 +1468,10 @@ public class CompassElement extends AbstractElement {
     }
 
     private void drawXaeroWaypoints(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull List<ResolvedWaypoint> waypoints, @NotNull ResolvedColors colors) {
+        if (layout.icons() != null) {
+            this.drawArtXaeroWaypoints(graphics, layout, waypoints, colors);
+            return;
+        }
         float size = this.computeXaeroWaypointSize(layout);
         float radius = size / 2.0F;
         int sizePixels = Math.max(2, Mth.ceil(size));
@@ -1209,15 +1493,64 @@ public class CompassElement extends AbstractElement {
         float labelYOffset = this.resolveClampedFloat(this.xaeroWaypointLabelYOffset, DEFAULT_TICK_OFFSET, MIN_TICK_OFFSET, MAX_TICK_OFFSET);
         int textColor = colors.degreeNumberTextColor();
         boolean outline = this.xaeroWaypointLabelOutlineEnabled;
+        float labelScaleMultiplier = this.resolveClampedFloat(this.xaeroWaypointLabelScale, DEFAULT_TEXT_SCALE, MIN_TEXT_SCALE, MAX_TEXT_SCALE);
         for (ResolvedWaypoint waypoint : waypoints) {
             String label = this.formatMarkerDistance(waypoint.distanceMeters());
             if (label.isEmpty()) {
+                continue;
+            }
+            if (this.labelPlatesEnabled) {
+                this.addPlateLabel(layout, label, this.computeScreenX(layout, waypoint.relativeDegrees()) + labelXOffset, labelYOffset, labelScaleMultiplier, outline);
                 continue;
             }
             DotBounds bounds = this.computeDotBounds(layout, this.computeScreenX(layout, waypoint.relativeDegrees()), centerY, radius, sizePixels);
             float labelX = bounds.left() + bounds.size() / 2.0F + labelXOffset;
             float labelY = bounds.top() + bounds.size() + MARKER_LABEL_DOT_GAP + labelYOffset;
             this.drawMarkerLabel(graphics, label, labelX, labelY, labelScale, textColor, outline);
+        }
+    }
+
+    /**
+     * Designs with art draw waypoints as the pixel art boxes minimaps have.
+     */
+    private void drawArtXaeroWaypoints(@NotNull GuiGraphics graphics, @NotNull CompassLayout layout, @NotNull List<ResolvedWaypoint> waypoints, @NotNull ResolvedColors colors) {
+        Font font = MC.font;
+        float scale = this.computeArtIconScale(layout, this.resolveDotScale(this.xaeroWaypointScale));
+        float centerY = layout.y() + layout.height() / 2.0F + this.resolveClampedFloat(this.xaeroWaypointYOffset, DEFAULT_TICK_OFFSET, MIN_TICK_OFFSET, MAX_TICK_OFFSET);
+        float top = SpiffyRenderUtils.snapToPixel(centerY - XaeroWaypointBox.HEIGHT * scale / 2.0F);
+        boolean roundCorners = this.design.hasRoundIcons();
+        var pose = graphics.pose();
+        for (ResolvedWaypoint waypoint : waypoints) {
+            String symbol = this.xaeroWaypointSymbolsEnabled ? waypoint.symbol() : "";
+            float width = XaeroWaypointBox.getWidth(font, symbol) * scale;
+            float left = Mth.clamp(this.computeScreenX(layout, waypoint.relativeDegrees()) - width / 2.0F, layout.x(), Math.max(layout.x(), layout.x() + layout.width() - width));
+            pose.pushPose();
+            pose.translate(SpiffyRenderUtils.snapToPixel(left), top, 0.0F);
+            pose.scale(scale, scale, 1.0F);
+            // The resolved color has the opacity of the element already, which the box applies itself
+            XaeroWaypointBox.draw(graphics, font, symbol, waypoint.color() | 0xFF000000, colors.frameOutlineColor(), roundCorners, this.opacity);
+            pose.popPose();
+        }
+        if (!this.xaeroWaypointLabelsEnabled) {
+            return;
+        }
+        // Labels get drawn after all waypoints, so overlapping waypoints never cover a label
+        float labelScaleMultiplier = this.resolveClampedFloat(this.xaeroWaypointLabelScale, DEFAULT_TEXT_SCALE, MIN_TEXT_SCALE, MAX_TEXT_SCALE);
+        float labelXOffset = this.resolveClampedFloat(this.xaeroWaypointLabelXOffset, DEFAULT_TICK_OFFSET, MIN_TICK_OFFSET, MAX_TICK_OFFSET);
+        float labelYOffset = this.resolveClampedFloat(this.xaeroWaypointLabelYOffset, DEFAULT_TICK_OFFSET, MIN_TICK_OFFSET, MAX_TICK_OFFSET);
+        float textLabelScale = this.computeBaseNumberScale(layout) * labelScaleMultiplier;
+        float textLabelY = top + XaeroWaypointBox.HEIGHT * scale + MARKER_LABEL_DOT_GAP + labelYOffset;
+        for (ResolvedWaypoint waypoint : waypoints) {
+            String label = this.formatMarkerDistance(waypoint.distanceMeters());
+            if (label.isEmpty()) {
+                continue;
+            }
+            float centerX = this.computeScreenX(layout, waypoint.relativeDegrees());
+            if (this.labelPlatesEnabled) {
+                this.addPlateLabel(layout, label, centerX + labelXOffset, labelYOffset, labelScaleMultiplier, this.xaeroWaypointLabelOutlineEnabled);
+            } else {
+                this.drawMarkerLabel(graphics, label, centerX + labelXOffset, textLabelY, textLabelScale, colors.degreeNumberTextColor(), this.xaeroWaypointLabelOutlineEnabled);
+            }
         }
     }
 
@@ -1248,7 +1581,7 @@ public class CompassElement extends AbstractElement {
         // at the bottom, so the center gets shifted by these parts to center the visible glyphs in the waypoint
         float centerX = bounds.left() + bounds.size() / 2.0F + scale * 0.5F;
         float centerY = bounds.top() + bounds.size() / 2.0F + scale;
-        this.drawScaledCenteredString(graphics, symbol, centerX, centerY, scale, this.applyOpacity(XaeroWaypoint.getSymbolColor(waypoint.color())), false);
+        this.drawScaledCenteredString(graphics, symbol, centerX, centerY, scale, this.applyOpacity(XaeroWaypoint.getSymbolColor(waypoint.color())), false, false);
     }
 
     public @NotNull List<MarkerData> getMarkers() {
@@ -1438,7 +1771,7 @@ public class CompassElement extends AbstractElement {
             }
             ResourceSupplier<ITexture> dotTexture = SerializationHelper.INSTANCE.deserializeImageResourceSupplier(marker.getDotTexture());
             ResourceSupplier<ITexture> needleTexture = SerializationHelper.INSTANCE.deserializeImageResourceSupplier(marker.getNeedleTexture());
-            int color = this.applyOpacity(this.parseColor(marker.getColor(), DEFAULT_NEEDLE_COLOR));
+            int color = this.applyOpacity(this.parseColor(marker.getColor(), DEFAULT_MARKER_COLOR));
             resolved.add(new ResolvedMarker(marker.getName(), orientation.relativeDegrees(), marker.isShowAsNeedle(),
                     color, dotTexture, needleTexture, orientation.distanceMeters()));
         }
@@ -1545,31 +1878,130 @@ public class CompassElement extends AbstractElement {
         return Mth.wrapDegrees(targetDegrees - headingDegrees);
     }
 
+    /**
+     * Designs with art draw a frame around the compass, so the scale and everything on it go inside the frame.
+     * Where the tick lines and the text go depends on the tick line position and the text layout.
+     */
     private CompassLayout computeLayout(@NotNull Font font, int x, int y, int width, int height) {
-        int barHeight = Math.max(2, Mth.floor(height * 0.2F));
-        int barTop = y + (height - barHeight) / 2;
-        int barCenter = barTop + barHeight / 2;
-        int majorHalf = Math.min(Math.max(barHeight / 2 + 2, Mth.floor(height * 0.3F)), height / 2);
-        int minorHalf = Math.min(Math.max(1, Mth.floor(height * 0.18F)), height / 2);
-        float baseScale = Mth.clamp(height / 60.0F, 0.55F, 3.0F);
-        float cardinalScale = baseScale * this.resolveCardinalTextScaleMultiplier();
-        float numberScale = Math.max(0.4F, baseScale * 0.8F) * this.resolveDegreeTextScaleMultiplier();
-        float cardinalHalfHeight = font.lineHeight * cardinalScale / 2.0F;
-        float numberHalfHeight = font.lineHeight * numberScale / 2.0F;
-        float cardinalCenterY = Mth.clamp(y + height * 0.28F, y + cardinalHalfHeight, y + height - cardinalHalfHeight);
-        float numberCenterY = Mth.clamp(y + height * 0.78F, y + numberHalfHeight, y + height - numberHalfHeight);
+        int outerX = x;
+        int outerY = y;
+        MinimapDesign art = this.design.art;
+        MinimapTextures.IconTexture icons = (art != null) ? MinimapTextures.getIcons(art) : null;
+        // Designs without art draw their pointers in the style of the vanilla design
+        MinimapTextures.IconTexture pointerIcons = (this.needleStyle == NeedleStyle.POINTERS) ? ((icons != null) ? icons : MinimapTextures.getIcons(MinimapDesign.VANILLA)) : null;
+        MinimapTextures.FrameTexture frame = null;
+        if ((art != null) && this.backgroundEnabled) {
+            frame = MinimapTextures.getFrame(width, height, MinimapShape.RECTANGLE, art, art.frameThickness, true);
+            x += art.frameThickness;
+            y += art.frameThickness;
+        }
+        int outerHeight = height;
+        int innerWidth = Math.max(1, width - (x - outerX) * 2);
+        int innerHeight = Math.max(1, height - (y - outerY) * 2);
+        width = innerWidth;
+        height = innerHeight;
+
+        float tickLineLength = this.resolveTickLineLength();
+        int barTop;
+        int barHeight;
+        int majorTop;
+        int majorBottom;
+        int minorTop;
+        int minorBottom;
+        if (this.tickLinePosition == TickLinePosition.CENTERED) {
+            barHeight = Math.max(2, Mth.floor(height * 0.2F));
+            barTop = y + (height - barHeight) / 2;
+            int barCenter = barTop + barHeight / 2;
+            int[] halfLengths = CompassTickLines.computeCenteredHalfLengths(height, barHeight, tickLineLength);
+            majorTop = barCenter - halfLengths[0];
+            majorBottom = barCenter + halfLengths[0];
+            minorTop = barCenter - halfLengths[1];
+            minorBottom = barCenter + halfLengths[1];
+        } else {
+            int[] lengths = CompassTickLines.computeEdgeLengths(height, tickLineLength);
+            int majorLength = lengths[0];
+            int minorLength = lengths[1];
+            boolean bottom = (this.tickLinePosition == TickLinePosition.BOTTOM);
+            // The bar becomes the strip the tick lines stand on
+            barHeight = majorLength;
+            barTop = bottom ? (y + height - majorLength) : y;
+            majorTop = barTop;
+            majorBottom = barTop + majorLength;
+            minorTop = bottom ? (y + height - minorLength) : y;
+            minorBottom = minorTop + minorLength;
+        }
+
+        float cardinalMultiplier = this.resolveCardinalTextScaleMultiplier();
+        float degreeMultiplier = this.resolveDegreeTextScaleMultiplier();
+        float cardinalScale;
+        float numberScale;
+        float cardinalCenterY;
+        float numberCenterY;
+        // Pixel perfect text gets centered on its visible glyphs
+        int textHeight = this.pixelPerfectText ? CompassArt.GLYPH_HEIGHT : font.lineHeight;
+        if (this.textLayout == TextLayout.SINGLE_ROW) {
+            // The row takes the room the tick lines leave free, and its text grows and shrinks with it
+            int rowTop = y;
+            int rowBottom = y + height;
+            if (this.tickLinePosition == TickLinePosition.BOTTOM) {
+                rowBottom = majorTop - SINGLE_ROW_TEXT_GAP;
+            } else if (this.tickLinePosition == TickLinePosition.TOP) {
+                rowTop = majorBottom + SINGLE_ROW_TEXT_GAP;
+            }
+            float rowScale = Mth.clamp((rowBottom - rowTop) / SINGLE_ROW_TEXT_ROOM, 0.5F, 3.0F);
+            cardinalScale = rowScale * cardinalMultiplier;
+            numberScale = rowScale * degreeMultiplier;
+            if (this.pixelPerfectText) {
+                // Rounded down, so the text never grows out of its row
+                cardinalScale = SpiffyRenderUtils.snapScaleDownToPixels(cardinalScale);
+                numberScale = SpiffyRenderUtils.snapScaleDownToPixels(numberScale);
+            }
+            cardinalCenterY = (rowTop + rowBottom) / 2.0F;
+            numberCenterY = cardinalCenterY;
+        } else {
+            float baseScale = Mth.clamp(height / 60.0F, 0.55F, 3.0F);
+            cardinalScale = baseScale * cardinalMultiplier;
+            numberScale = Math.max(0.4F, baseScale * 0.8F) * degreeMultiplier;
+            if (this.pixelPerfectText) {
+                cardinalScale = SpiffyRenderUtils.snapScaleToPixels(cardinalScale);
+                numberScale = SpiffyRenderUtils.snapScaleToPixels(numberScale);
+            }
+            float cardinalHalfHeight = textHeight * cardinalScale / 2.0F;
+            float numberHalfHeight = textHeight * numberScale / 2.0F;
+            cardinalCenterY = Mth.clamp(y + height * 0.28F, y + cardinalHalfHeight, y + height - cardinalHalfHeight);
+            numberCenterY = Mth.clamp(y + height * 0.78F, y + numberHalfHeight, y + height - numberHalfHeight);
+        }
+        float iconScale = SpiffyRenderUtils.snapScaleToPixels(Math.max(1.0F, outerHeight / ART_ICON_REFERENCE_HEIGHT));
         CompassProjection projection = new CompassProjection(x, width, this.resolveFieldOfView(), this.resolveCurvature());
-        return new CompassLayout(x, y, width, height, barTop, barHeight, barCenter, majorHalf, minorHalf, cardinalCenterY, numberCenterY, cardinalScale, numberScale, projection);
+        return new CompassLayout(x, y, width, height, barTop, barHeight, majorTop, majorBottom, minorTop, minorBottom, cardinalCenterY, numberCenterY, cardinalScale, numberScale, projection, outerX, outerY, outerHeight, frame, icons, pointerIcons, iconScale);
     }
 
-    private record CompassLayout(int x, int y, int width, int height, int barTop, int barHeight, int barCenterY,
-                                 int majorTickHalfHeight, int minorTickHalfHeight, float cardinalCenterY,
-                                 float degreeNumberCenterY, float cardinalScale, float degreeNumberScale, @NotNull CompassProjection projection) {
+    /**
+     * The position and size of the scale are the area inside the frame of designs with art, and the whole element for other designs.
+     *
+     * @param outerX The left edge of the whole element.
+     * @param outerY The top edge of the whole element.
+     * @param outerHeight The height of the whole element.
+     * @param frame The frame of the design, or null if the design has no art or the background is off.
+     * @param icons The icons of the design, or null if the design has no art.
+     * @param pointerIcons The icons with the pointers of the needles, or null if the needles are lines.
+     * @param iconScale The scale of the icons of designs with art, before their own scale settings.
+     */
+    private record CompassLayout(int x, int y, int width, int height, int barTop, int barHeight, int majorTickTop, int majorTickBottom, int minorTickTop, int minorTickBottom, float cardinalCenterY, float degreeNumberCenterY, float cardinalScale, float degreeNumberScale, @NotNull CompassProjection projection, int outerX, int outerY, int outerHeight, @Nullable MinimapTextures.FrameTexture frame, @Nullable MinimapTextures.IconTexture icons, @Nullable MinimapTextures.IconTexture pointerIcons, float iconScale) {
+
+        /**
+         * The bottom edge of the whole element.
+         */
+        private int outerBottom() {
+            return this.outerY + this.outerHeight;
+        }
+
     }
 
-    private record ResolvedColors(int backgroundColor, int barColor, int cardinalTickColor, int degreeTickColor,
-                                  int minorTickColor, int cardinalTextColor, int degreeNumberTextColor, int needleColor,
-                                  int deathNeedleColor, int hostileDotColor, int passiveDotColor) {
+    /**
+     * @param white White with the opacity of the element, for the highlights of the art of designs.
+     */
+    private record ResolvedColors(int backgroundColor, int frameColor, int frameOutlineColor, int frameDetailColor, int barColor, int cardinalTickColor, int degreeTickColor, int minorTickColor, int cardinalTextColor, int northTextColor, int degreeNumberTextColor, int needleColor, int deathNeedleColor, int hostileDotColor, int passiveDotColor, int white) {
     }
 
     /**
@@ -1612,6 +2044,99 @@ public class CompassElement extends AbstractElement {
     }
 
     private record ResolvedWaypoint(float relativeDegrees, float distanceMeters, @NotNull String symbol, int color) {
+    }
+
+    /**
+     * A setting of the compass with a fixed set of values. Values get saved by their {@link #getName()}.
+     */
+    public interface Option {
+
+        @NotNull
+        String name();
+
+        @NotNull
+        String getLocalizationKeyBase();
+
+        @NotNull
+        default String getName() {
+            return this.name().toLowerCase(Locale.ROOT);
+        }
+
+        @NotNull
+        default String getLocalizationKey() {
+            return this.getLocalizationKeyBase() + "." + this.getName();
+        }
+
+    }
+
+    /**
+     * Returns the value with the given name, as {@link Option#getName()} returns it, or null if there is none.
+     */
+    @Nullable
+    public static <E extends Option> E optionByName(E @NotNull [] values, @Nullable String name) {
+        if (name == null) {
+            return null;
+        }
+        String trimmed = name.trim().toLowerCase(Locale.ROOT);
+        for (E value : values) {
+            if (value.getName().equals(trimmed)) {
+                return value;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * How the cardinal letters and the degree numbers get arranged.
+     */
+    public enum TextLayout implements Option {
+
+        /** Letters above the tick lines, degree numbers below them. */
+        STACKED,
+        /** Letters and degree numbers share one row, which keeps the compass slim. */
+        SINGLE_ROW;
+
+        @Override
+        public @NotNull String getLocalizationKeyBase() {
+            return "spiffyhud.elements.compass.text_layout";
+        }
+
+    }
+
+    /**
+     * Where the tick lines sit. The bar moves with them.
+     */
+    public enum TickLinePosition implements Option {
+
+        CENTERED,
+        BOTTOM,
+        TOP;
+
+        @Override
+        public @NotNull String getLocalizationKeyBase() {
+            return "spiffyhud.elements.compass.tick_lines.position";
+        }
+
+    }
+
+    /**
+     * How the needle and world markers that show as needles look.
+     */
+    public enum NeedleStyle implements Option {
+
+        /** A line across the whole compass. */
+        LINE,
+        /** Pixel art pointers at the top and bottom edge, in the style of the design. */
+        POINTERS;
+
+        @Override
+        public @NotNull String getLocalizationKeyBase() {
+            return "spiffyhud.elements.compass.needle.style";
+        }
+
+    }
+
+    private record PlateLabel(@NotNull String text, float centerX, float offsetY, float scale, boolean outline) {
     }
 
     private record TextureHandle(ResourceLocation location, int width, int height, @NotNull AspectRatio aspectRatio) {
