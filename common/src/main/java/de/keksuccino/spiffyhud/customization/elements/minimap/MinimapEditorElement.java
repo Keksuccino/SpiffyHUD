@@ -82,6 +82,7 @@ public class MinimapEditorElement extends AbstractEditorElement<MinimapEditorEle
         this.addPropertyEntry(this.rightClickMenu, this.element.showPassiveMobs, MaterialIcons.PETS);
         this.addPropertyEntry(this.rightClickMenu, this.element.showPlayers, MaterialIcons.PERSON);
         this.addPropertyEntry(this.rightClickMenu, this.element.showWorldMarkers, MaterialIcons.PLACE);
+        this.addPropertyEntry(this.rightClickMenu, this.element.showXaeroWaypoints, MaterialIcons.TOUR);
         this.addPropertyEntry(this.rightClickMenu, this.element.showDeathPoint, MaterialIcons.DANGEROUS);
         this.addPropertyEntry(this.rightClickMenu, this.element.iconScale, MaterialIcons.FORMAT_SIZE);
 
