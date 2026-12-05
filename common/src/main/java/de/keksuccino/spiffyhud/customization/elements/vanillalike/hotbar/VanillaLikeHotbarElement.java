@@ -189,7 +189,7 @@ public class VanillaLikeHotbarElement extends AbstractElement {
         if (stack.getCount() != 1) {
             String countText = String.valueOf(stack.getCount());
             graphics.pose().translate(0.0F, 0.0F, 200.0F);
-            graphics.drawString(font, countText, slotX + 19 - 2 - font.width(countText), slotY + 6 + 3, 0xFFFFFF, true);
+            graphics.drawString(font, countText, slotX + 19 - 2 - font.width(countText), slotY + 6 + 3, 0xFFFFFFFF, true);
         }
 
         if (stack.isBarVisible()) {
