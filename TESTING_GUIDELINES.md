@@ -27,6 +27,9 @@ JAVA_HOME=$(/usr/libexec/java_home -v 21) sh offscreen_client.sh neoforge
 - By default the client uses the `run_client` game directory. To test with a separate, clean game instance, set `SPIFFYHUD_TEST_RUN_DIR`
   to a folder name in the project root, for example `SPIFFYHUD_TEST_RUN_DIR=run_client_test`. The script passes it to the loader build
   scripts as the `spiffyhud_client_run_dir` Gradle property. Git ignores `run_client_*` folders.
+- To test together with another mod (like Xaero's Minimap), put its release jar into the `mods` folder of a separate game directory
+  (`SPIFFYHUD_TEST_RUN_DIR`). Fabric dev clients remap release jars from there at runtime and NeoForge dev clients load them as they are,
+  so the build scripts stay untouched.
 - Off-screen clients of the same game directory run one at a time, guarded by a lock in the game directory, because they would
   overwrite each other's config backups and game files. The script compiles the loader before waiting for the lock.
 - For (Neo)Forge, it sets `earlyWindowControl = false` in `<game directory>/config/fml.toml` for the run.

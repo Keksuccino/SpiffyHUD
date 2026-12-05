@@ -179,6 +179,7 @@ subprojects {
                 "neoforge_loader_version": neoforge_loader_version,
                 "fer_version": fer_version,
                 "fer_mc_version": fer_mc_version,
+                "xaeros_minimap_version": xaeros_minimap_version,
                 "parchment_version": parchment_version,
                 "parchment_mc_version": parchment_mc_version,
                 "mixin_extras_version": mixin_extras_version,
