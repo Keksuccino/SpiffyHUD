@@ -52,6 +52,28 @@ record CompassProjection(float x, float width, float fieldOfView) {
         return turnStart + offset;
     }
 
+    /**
+     * Turns a heading by the degree offset of the compass.
+     * The result is the direction shown at the center of the compass, from 0 (inclusive) to 360 (exclusive).
+     */
+    static float offsetHeading(float headingDegrees, float degreeOffset) {
+        float offsetHeading = (headingDegrees + degreeOffset) % 360.0F;
+        return (offsetHeading < 0.0F) ? (offsetHeading + 360.0F) : offsetHeading;
+    }
+
+    /**
+     * Wraps a degree offset to the range from -180 (inclusive) to 180 (exclusive), so offsets of more than half a turn work too.
+     */
+    static float wrapDegreeOffset(float degreeOffset) {
+        float wrapped = degreeOffset % 360.0F;
+        if (wrapped >= 180.0F) {
+            wrapped -= 360.0F;
+        } else if (wrapped < -180.0F) {
+            wrapped += 360.0F;
+        }
+        return wrapped;
+    }
+
     private static float clamp(float value, float min, float max) {
         return Math.max(min, Math.min(max, value));
     }
