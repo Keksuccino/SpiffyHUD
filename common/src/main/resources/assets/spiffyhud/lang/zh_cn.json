@@ -109,6 +109,8 @@
   "spiffyhud.elements.compass.cardinal.ticks.texture.desc": "用一张图片替换方位字母后面的长刻度线，图片会缩放到指南针的高度并保持宽高比。贴图会始终在每个方位刻度上居中。",
   "spiffyhud.elements.compass.cardinal.ticks.y_offset": "方位刻度线 Y 轴偏移",
   "spiffyhud.elements.compass.cardinal.ticks.y_offset.desc": "垂直偏移与 N/E/S/W 对齐的长刻度线。接受占位符，这样你就可以给整个方位轨道添加动画了。",
+  "spiffyhud.elements.compass.curvature": "曲率",
+  "spiffyhud.elements.compass.curvature.desc": "像从正面看一个鼓那样弯曲指南针的刻度：靠近中心的方向占用更多空间，靠近边缘的方向会被压缩。0 保持刻度均匀，100 弯曲程度最大。在边缘会重叠的度数数字会被隐藏。接受 0 到 100 之间的数值和占位符。",
   "spiffyhud.elements.compass.death_pointer.color": "死亡指针颜色 [HEX]",
   "spiffyhud.elements.compass.death_pointer.color.desc": "控制上次死亡位置指示线的高亮颜色。接受 HEX 颜色码和占位符。",
   "spiffyhud.elements.compass.death_pointer.enabled": "显示死亡指针：%s",

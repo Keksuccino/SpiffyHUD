@@ -109,6 +109,8 @@
   "spiffyhud.elements.compass.cardinal.ticks.texture.desc": "方角文字の後ろにある長い目盛線を画像に置き換えます。画像はコンパスの高さに合わせて、アスペクト比を保ったままスケールします。テクスチャは常に各方角の目盛りの中央に配置されます。",
   "spiffyhud.elements.compass.cardinal.ticks.y_offset": "方角目盛線のYオフセット",
   "spiffyhud.elements.compass.cardinal.ticks.y_offset.desc": "N/E/S/Wに沿った長い目盛線をずらします。プレースホルダーを使えば、方角の軌道全体をアニメーションさせることもできます。",
+  "spiffyhud.elements.compass.curvature": "曲率",
+  "spiffyhud.elements.compass.curvature.desc": "コンパスの目盛りを、正面から見たドラムのように曲げます。中央付近の方角は広く、端に近い方角は詰まって表示されます。0で目盛りは均等なまま、100で最も強く曲がります。端で重なってしまう角度の数字は非表示になります。0〜100の値とプレースホルダーが使えます。",
   "spiffyhud.elements.compass.death_pointer.color": "死亡地点ポインターの色 [HEX]",
   "spiffyhud.elements.compass.death_pointer.color.desc": "最後に死んだ場所を示す線のハイライトカラーを調整します。HEXコードとプレースホルダーが使えます。",
   "spiffyhud.elements.compass.death_pointer.enabled": "死亡地点ポインターを表示: %s",
