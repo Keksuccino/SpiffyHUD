@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import de.keksuccino.fancymenu.customization.element.AbstractElement;
 import de.keksuccino.fancymenu.customization.layer.ScreenCustomizationLayer;
 import de.keksuccino.fancymenu.customization.layer.ScreenCustomizationLayerHandler;
+import de.keksuccino.fancymenu.util.rendering.GuiMouse;
 import de.keksuccino.spiffyhud.SpiffyUtils;
 import de.keksuccino.spiffyhud.customization.SpiffyGui;
 import de.keksuccino.spiffyhud.customization.SpiffyOverlayScreen;
@@ -15,12 +16,10 @@ import de.keksuccino.spiffyhud.customization.elements.overlayremover.OverlayRemo
 import de.keksuccino.spiffyhud.mixin.mixins.common.client.IMixinGui;
 import de.keksuccino.spiffyhud.util.rendering.OverlayRenderPose;
 import de.keksuccino.spiffyhud.util.rendering.exclusion.ExclusionAreaUtil;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
-import net.minecraft.client.gui.components.spectator.SpectatorGui;
 import net.minecraft.client.gui.contextualbar.ContextualBar;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
@@ -65,7 +64,7 @@ public class MixinGui {
      * @reason Apply eraser exclusion areas and remember the HUD pose before Vanilla rendering begins.
      */
     @Inject(method = "extractRenderState", at = @At("HEAD"), order = -1000)
-    private void before_render_Spiffy(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo info) {
+    private void before_render_Spiffy(GuiGraphicsExtractor graphics, CallbackInfo info) {
 
         this.aggressionLevelNormalCount_Spiffy = 0;
         this.aggressionLevelAggressiveCount_Spiffy = 0;
@@ -110,7 +109,7 @@ public class MixinGui {
     }
 
     @Inject(method = "extractChat", at = @At("HEAD"))
-    private void before_renderChat_Spiffy(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo info) {
+    private void before_renderChat_Spiffy(GuiGraphicsExtractor graphics, CallbackInfo info) {
 
         while (this.aggressionLevelNormalCount_Spiffy > 0) {
             ExclusionAreaUtil.popExclusionArea(graphics);
@@ -123,14 +122,15 @@ public class MixinGui {
             graphics.pose().pushMatrix();
             // Drops transforms that other mods apply to the chat (like Raised moving it), so they don't move the overlay too
             this.overlayRenderPose_Spiffy.apply(graphics.pose());
-            this.spiffyGui.extractRenderState(graphics, -10000000, -10000000, deltaTracker.getGameTimeDeltaTicks());
+            // Renders the overlay with the mouse far off-screen, so no element of the HUD shows a hover state
+            GuiMouse.extractRenderState(graphics, this.spiffyGui, -10000000, -10000000);
             graphics.pose().popMatrix();
         }
 
     }
 
     @Inject(method = "extractRenderState", at = @At("TAIL"), order = 20000)
-    private void after_render_Spiffy(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo info) {
+    private void after_render_Spiffy(GuiGraphicsExtractor graphics, CallbackInfo info) {
 
         while (this.aggressionLevelAggressiveCount_Spiffy > 0) {
             ExclusionAreaUtil.popExclusionArea(graphics);
@@ -143,17 +143,12 @@ public class MixinGui {
      * @reason Hide the hotbar when hidden by Spiffy HUD.
      */
     @Inject(method = "extractHotbarAndDecorations", at = @At(value = "HEAD"), cancellable = true)
-    private void before_renderHotbarAndDecorations_Spiffy(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo info) {
+    private void before_renderHotbarAndDecorations_Spiffy(GuiGraphicsExtractor graphics, CallbackInfo info) {
         if (VanillaHudElements.isHidden(VanillaHudElements.HOTBAR_IDENTIFIER)) info.cancel();
     }
 
-    @WrapWithCondition(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Hud;extractItemHotbar(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
-    private boolean wrap_renderItemHotbar_in_renderHotbarAndDecorations_Spiffy(Hud instance, GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker) {
-        return !VanillaHudElements.isHidden(VanillaHudElements.HOTBAR_IDENTIFIER);
-    }
-
-    @WrapWithCondition(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/spectator/SpectatorGui;extractHotbar(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
-    private boolean wrap_SpectatorGui_renderHotbar_in_renderHotbarAndDecorations_Spiffy(SpectatorGui instance, GuiGraphicsExtractor guiGraphics) {
+    @WrapWithCondition(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Hud;extractItemHotbar(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private boolean wrap_renderItemHotbar_in_renderHotbarAndDecorations_Spiffy(Hud instance, GuiGraphicsExtractor guiGraphics) {
         return !VanillaHudElements.isHidden(VanillaHudElements.HOTBAR_IDENTIFIER);
     }
 
@@ -162,23 +157,18 @@ public class MixinGui {
         return !VanillaHudElements.isHidden(VanillaHudElements.CONTEXTUAL_BAR_IDENTIFIER);
     }
 
-    @WrapWithCondition(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
-    private boolean wrap_renderBackground_in_renderHotbarAndDecorations_Spiffy(ContextualBar instance, GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    @WrapWithCondition(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private boolean wrap_renderBackground_in_renderHotbarAndDecorations_Spiffy(ContextualBar instance, GuiGraphicsExtractor graphics) {
         return !VanillaHudElements.isHidden(VanillaHudElements.CONTEXTUAL_BAR_IDENTIFIER);
     }
 
-    @WrapWithCondition(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
-    private boolean wrap_ContextualBar_render_in_renderHotbarAndDecorations_Spiffy(ContextualBar instance, GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    @WrapWithCondition(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private boolean wrap_ContextualBar_render_in_renderHotbarAndDecorations_Spiffy(ContextualBar instance, GuiGraphicsExtractor graphics) {
         return !VanillaHudElements.isHidden(VanillaHudElements.CONTEXTUAL_BAR_IDENTIFIER);
     }
 
     @WrapWithCondition(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Hud;extractSelectedItemName(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
     private boolean wrap_renderSelectedItemName_in_renderHotbarAndDecorations_Spiffy(Hud instance, GuiGraphicsExtractor guiGraphics) {
-        return !VanillaHudElements.isHidden(VanillaHudElements.SELECTED_ITEM_NAME_IDENTIFIER);
-    }
-
-    @WrapWithCondition(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/spectator/SpectatorGui;extractAction(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
-    private boolean wrap_renderAction_in_renderHotbarAndDecorations_Spiffy(SpectatorGui instance, GuiGraphicsExtractor guiGraphics) {
         return !VanillaHudElements.isHidden(VanillaHudElements.SELECTED_ITEM_NAME_IDENTIFIER);
     }
 
@@ -194,7 +184,7 @@ public class MixinGui {
      * @reason Hide the crosshair when hidden by Spiffy HUD.
      */
     @Inject(method = "extractCrosshair", at = @At(value = "HEAD"), cancellable = true)
-    private void before_renderCrosshair_Spiffy(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker, CallbackInfo info) {
+    private void before_renderCrosshair_Spiffy(GuiGraphicsExtractor guiGraphics, CallbackInfo info) {
         if (VanillaHudElements.isHidden(VanillaHudElements.CROSSHAIR_IDENTIFIER)) info.cancel();
     }
 
@@ -210,7 +200,7 @@ public class MixinGui {
      * @reason Hide the overlay message when hidden by Spiffy HUD.
      */
     @Inject(method = "extractOverlayMessage", at = @At(value = "HEAD"), cancellable = true)
-    private void before_renderOverlayMessage_Spiffy(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker, CallbackInfo info) {
+    private void before_renderOverlayMessage_Spiffy(GuiGraphicsExtractor guiGraphics, CallbackInfo info) {
         if (VanillaHudElements.isHidden(VanillaHudElements.OVERLAY_MESSAGE_IDENTIFIER)) info.cancel();
     }
 
@@ -270,7 +260,7 @@ public class MixinGui {
      * @reason Hide the effects overlay when hidden by Spiffy HUD.
      */
     @Inject(method = "extractEffects", at = @At(value = "HEAD"), cancellable = true)
-    private void before_renderEffects_Spiffy(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker, CallbackInfo info) {
+    private void before_renderEffects_Spiffy(GuiGraphicsExtractor guiGraphics, CallbackInfo info) {
         if (VanillaHudElements.isHidden(VanillaHudElements.EFFECTS_IDENTIFIER)) info.cancel();
     }
 
@@ -342,17 +332,17 @@ public class MixinGui {
     }
 
     // Fabric/Vanilla: Skip contextual bar background when hidden
-    @WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"), require = 0)
-    private void wrap_renderBackground_Spiffy(ContextualBar instance, GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, Operation<Void> original) {
+    @WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"), require = 0)
+    private void wrap_renderBackground_Spiffy(ContextualBar instance, GuiGraphicsExtractor graphics, Operation<Void> original) {
         if (this.isContextualBarHidden_Spiffy()) return;
-        original.call(instance, graphics, deltaTracker);
+        original.call(instance, graphics);
     }
 
     // Fabric/Vanilla: Skip contextual bar foreground when hidden
-    @WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"), require = 0)
-    private void wrap_renderContextualBar_Spiffy(ContextualBar renderer, GuiGraphicsExtractor graphics, DeltaTracker delta, Operation<Void> original) {
+    @WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"), require = 0)
+    private void wrap_renderContextualBar_Spiffy(ContextualBar renderer, GuiGraphicsExtractor graphics, Operation<Void> original) {
         if (this.isContextualBarHidden_Spiffy()) return;
-        original.call(renderer, graphics, delta);
+        original.call(renderer, graphics);
     }
 
     // Fabric/Vanilla: Skip experience level number when hidden

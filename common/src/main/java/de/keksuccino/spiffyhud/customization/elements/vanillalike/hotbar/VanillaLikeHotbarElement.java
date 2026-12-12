@@ -5,7 +5,7 @@ import de.keksuccino.fancymenu.customization.element.ElementBuilder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
@@ -75,28 +75,28 @@ public class VanillaLikeHotbarElement extends AbstractElement {
         HumanoidArm oppositeMainArm = player.getMainArm().getOpposite();
 
         // Draw the hotbar background using the element's bounds.
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR_SPRITE, elementX, elementY, elementWidth, elementHeight, color);
+        graphics.blitSprite(GuiPipeline.TEXTURED, HOTBAR_SPRITE, elementX, elementY, elementWidth, elementHeight, color);
 
         // Draw the selection highlight around the currently selected hotbar slot.
         int selectedSlot = player.getInventory().getSelectedSlot();
         // The highlight is drawn with a 1-pixel offset relative to the hotbar background.
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR_SELECTION_SPRITE, elementX - 1 + selectedSlot * 20, elementY - 1, 24, 23, color);
+        graphics.blitSprite(GuiPipeline.TEXTURED, HOTBAR_SELECTION_SPRITE, elementX - 1 + selectedSlot * 20, elementY - 1, 24, 23, color);
 
         // Render offhand icons if applicable.
         if (!isEditor()) {
             if (!offhandItem.isEmpty()) {
                 if (oppositeMainArm == HumanoidArm.LEFT) {
                     // Render offhand icon on the left side of the hotbar.
-                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR_OFFHAND_LEFT_SPRITE, elementX - 29, elementY - 1, 29, 24, color);
+                    graphics.blitSprite(GuiPipeline.TEXTURED, HOTBAR_OFFHAND_LEFT_SPRITE, elementX - 29, elementY - 1, 29, 24, color);
                 } else {
                     // Render offhand icon on the right side of the hotbar.
-                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR_OFFHAND_RIGHT_SPRITE, elementX + elementWidth, elementY - 1, 29, 24, color);
+                    graphics.blitSprite(GuiPipeline.TEXTURED, HOTBAR_OFFHAND_RIGHT_SPRITE, elementX + elementWidth, elementY - 1, 29, 24, color);
                 }
             }
         } else {
             // In editor mode, display both offhand icons for demonstration purposes.
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR_OFFHAND_LEFT_SPRITE, elementX - 29, elementY - 1, 29, 24, color);
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR_OFFHAND_RIGHT_SPRITE, elementX + elementWidth, elementY - 1, 29, 24, color);
+            graphics.blitSprite(GuiPipeline.TEXTURED, HOTBAR_OFFHAND_LEFT_SPRITE, elementX - 29, elementY - 1, 29, 24, color);
+            graphics.blitSprite(GuiPipeline.TEXTURED, HOTBAR_OFFHAND_RIGHT_SPRITE, elementX + elementWidth, elementY - 1, 29, 24, color);
         }
 
         // Calculate starting positions for rendering the 9 hotbar slots.
@@ -185,8 +185,8 @@ public class VanillaLikeHotbarElement extends AbstractElement {
             int barColor = stack.getBarColor();
             int barX = slotX + 2;
             int barY = slotY + 13;
-            graphics.fill(RenderPipelines.GUI, barX, barY, barX + 13, barY + 2, 0xFF000000);
-            graphics.fill(RenderPipelines.GUI, barX, barY, barX + barWidth, barY + 1, ARGB.opaque(barColor));
+            graphics.fill(GuiPipeline.DEFAULT, barX, barY, barX + 13, barY + 2, 0xFF000000);
+            graphics.fill(GuiPipeline.DEFAULT, barX, barY, barX + barWidth, barY + 1, ARGB.opaque(barColor));
         }
 
         if (player != null) {
@@ -195,7 +195,7 @@ public class VanillaLikeHotbarElement extends AbstractElement {
             if (cooldownProgress > 0.0F) {
                 int overlayTop = slotY + Mth.floor(16.0F * (1.0F - cooldownProgress));
                 int overlayBottom = overlayTop + Mth.ceil(16.0F * cooldownProgress);
-                graphics.fill(RenderPipelines.GUI, slotX, overlayTop, slotX + 16, overlayBottom, Integer.MAX_VALUE);
+                graphics.fill(GuiPipeline.DEFAULT, slotX, overlayTop, slotX + 16, overlayBottom, Integer.MAX_VALUE);
             }
         }
 

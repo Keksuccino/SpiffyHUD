@@ -2,8 +2,6 @@ package de.keksuccino.spiffyhud.commands;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -30,9 +28,13 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.coordinates.Vec2Argument;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec2;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -64,26 +66,27 @@ public class SpiffyMarkerCommand {
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> targetElementArgument() {
-        return Commands.argument("target_element", StringArgumentType.string())
-                .suggests((context, builder) -> {
-                    try {
-                        ServerPlayer player = context.getSource().getPlayerOrException();
-                        List<String> values = Objects.requireNonNullElse(CACHED_GROUP_SUGGESTIONS.get(player.getUUID().toString()), List.of());
-                        if (values.isEmpty()) {
-                            return CommandUtils.buildStringSuggestionsList(context, "<no_marker_groups>");
-                        }
-                        return CommandUtils.buildStringSuggestionsList(context, values.toArray(new String[0]));
-                    } catch (CommandSyntaxException ex) {
-                        return CommandUtils.buildStringSuggestionsList(context, "<player_only>");
-                    }
-                });
+        // Only the server knows the cached groups, so the client has to ask it for the suggestions
+        return Commands.argument("target_element", StringArgument.string())
+                .suggests(SuggestionProviders.serverOnly((server, context, builder) -> CommandUtils.getStringSuggestions(builder, getTargetElementSuggestions(context.getSource().entity()))));
+    }
+
+    /**
+     * The suggestions for the player that asked the server for them through a suggestion request, see {@link SuggestionProviders#serverOnly}.
+     */
+    @NotNull
+    private static String[] getTargetElementSuggestions(@Nullable Entity sender) {
+        if (!(sender instanceof ServerPlayer player)) return new String[] { "<player_only>" };
+        List<String> values = Objects.requireNonNullElse(CACHED_GROUP_SUGGESTIONS.get(player.getUUID().toString()), List.of());
+        if (values.isEmpty()) return new String[] { "<no_marker_groups>" };
+        return values.toArray(new String[0]);
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> buildAddCommand() {
         return Commands.literal("add")
                 .then(silenceArgument()
                         .then(targetElementArgument()
-                        .then(Commands.argument("marker_name", StringArgumentType.string())
+                        .then(Commands.argument("marker_name", StringArgument.string())
                                 .then(positionAndOptionals(SpiffyMarkerCommand::executeAdd)))));
     }
 
@@ -91,7 +94,7 @@ public class SpiffyMarkerCommand {
         return Commands.literal("edit")
                 .then(silenceArgument()
                         .then(targetElementArgument()
-                        .then(Commands.argument("marker_name", StringArgumentType.string())
+                        .then(Commands.argument("marker_name", StringArgument.string())
                                 .then(positionAndOptionals(SpiffyMarkerCommand::executeEdit)))));
     }
 
@@ -99,7 +102,7 @@ public class SpiffyMarkerCommand {
         return Commands.literal("remove")
                 .then(silenceArgument()
                         .then(targetElementArgument()
-                        .then(Commands.argument("marker_name", StringArgumentType.string())
+                        .then(Commands.argument("marker_name", StringArgument.string())
                                 .executes(SpiffyMarkerCommand::executeRemove))));
     }
 
@@ -111,23 +114,23 @@ public class SpiffyMarkerCommand {
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, Boolean> silenceArgument() {
-        return Commands.argument("silence_command_chat_output", BoolArgumentType.bool());
+        return Commands.argument("silence_command_chat_output", BooleanArgument.bool());
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> optionalColorArgument() {
-        return Commands.argument("color", StringArgumentType.string());
+        return Commands.argument("color", StringArgument.string());
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, Boolean> optionalNeedleArgument() {
-        return Commands.argument("show_as_needle", BoolArgumentType.bool());
+        return Commands.argument("show_as_needle", BooleanArgument.bool());
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> optionalDotTextureArgument() {
-        return Commands.argument("dot_texture", StringArgumentType.string());
+        return Commands.argument("dot_texture", StringArgument.string());
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> optionalNeedleTextureArgument() {
-        return Commands.argument("needle_texture", StringArgumentType.string());
+        return Commands.argument("needle_texture", StringArgument.string());
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, ?> positionAndOptionals(Command<CommandSourceStack> executor) {
@@ -140,11 +143,11 @@ public class SpiffyMarkerCommand {
     }
 
     private static int executeAdd(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        boolean silence = BoolArgumentType.getBool(context, "silence_command_chat_output");
+        boolean silence = BooleanArgument.getBool(context, "silence_command_chat_output");
         try {
             ServerPlayer player = getCommandPlayer(context);
-            String targetElement = sanitizeTarget(StringArgumentType.getString(context, "target_element"));
-            String markerName = sanitizeMarkerName(StringArgumentType.getString(context, "marker_name"));
+            String targetElement = sanitizeTarget(StringArgument.getString(context, "target_element"));
+            String markerName = sanitizeMarkerName(StringArgument.getString(context, "marker_name"));
             Vec2 pos = Vec2Argument.getVec2(context, "position");
             String posX = formatPosition(pos.x);
             String posZ = formatPosition(pos.y);
@@ -162,11 +165,11 @@ public class SpiffyMarkerCommand {
     }
 
     private static int executeEdit(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        boolean silence = BoolArgumentType.getBool(context, "silence_command_chat_output");
+        boolean silence = BooleanArgument.getBool(context, "silence_command_chat_output");
         try {
             ServerPlayer player = getCommandPlayer(context);
-            String targetElement = sanitizeTarget(StringArgumentType.getString(context, "target_element"));
-            String markerName = sanitizeMarkerName(StringArgumentType.getString(context, "marker_name"));
+            String targetElement = sanitizeTarget(StringArgument.getString(context, "target_element"));
+            String markerName = sanitizeMarkerName(StringArgument.getString(context, "marker_name"));
             Vec2 pos = Vec2Argument.getVec2(context, "position");
             String posX = formatPosition(pos.x);
             String posZ = formatPosition(pos.y);
@@ -174,25 +177,25 @@ public class SpiffyMarkerCommand {
 
             String color = null;
             if (wasArgumentProvided(context, "color")) {
-                color = sanitizeOptional(StringArgumentType.getString(context, "color"));
+                color = sanitizeOptional(StringArgument.getString(context, "color"));
                 overrides.add(MarkerCommandEditField.COLOR);
             }
 
             Boolean showAsNeedle = null;
             if (wasArgumentProvided(context, "show_as_needle")) {
-                showAsNeedle = BoolArgumentType.getBool(context, "show_as_needle");
+                showAsNeedle = BooleanArgument.getBool(context, "show_as_needle");
                 overrides.add(MarkerCommandEditField.SHOW_AS_NEEDLE);
             }
 
             String dotTexture = null;
             if (wasArgumentProvided(context, "dot_texture")) {
-                dotTexture = sanitizeOptional(StringArgumentType.getString(context, "dot_texture"));
+                dotTexture = sanitizeOptional(StringArgument.getString(context, "dot_texture"));
                 overrides.add(MarkerCommandEditField.DOT_TEXTURE);
             }
 
             String needleTexture = null;
             if (wasArgumentProvided(context, "needle_texture")) {
-                needleTexture = sanitizeOptional(StringArgumentType.getString(context, "needle_texture"));
+                needleTexture = sanitizeOptional(StringArgument.getString(context, "needle_texture"));
                 overrides.add(MarkerCommandEditField.NEEDLE_TEXTURE);
             }
 
@@ -206,11 +209,11 @@ public class SpiffyMarkerCommand {
     }
 
     private static int executeRemove(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        boolean silence = BoolArgumentType.getBool(context, "silence_command_chat_output");
+        boolean silence = BooleanArgument.getBool(context, "silence_command_chat_output");
         try {
             ServerPlayer player = getCommandPlayer(context);
-            String targetElement = sanitizeTarget(StringArgumentType.getString(context, "target_element"));
-            String markerName = sanitizeMarkerName(StringArgumentType.getString(context, "marker_name"));
+            String targetElement = sanitizeTarget(StringArgument.getString(context, "target_element"));
+            String markerName = sanitizeMarkerName(StringArgument.getString(context, "marker_name"));
             return dispatchRemove(context.getSource(), player, targetElement, markerName, silence);
         } catch (CommandSyntaxException ex) {
             if (silence) {
@@ -221,10 +224,10 @@ public class SpiffyMarkerCommand {
     }
 
     private static int executeClear(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        boolean silence = BoolArgumentType.getBool(context, "silence_command_chat_output");
+        boolean silence = BooleanArgument.getBool(context, "silence_command_chat_output");
         try {
             ServerPlayer player = getCommandPlayer(context);
-            String targetElement = sanitizeTarget(StringArgumentType.getString(context, "target_element"));
+            String targetElement = sanitizeTarget(StringArgument.getString(context, "target_element"));
             return dispatchClear(context.getSource(), player, targetElement, silence);
         } catch (CommandSyntaxException ex) {
             if (silence) {
@@ -383,7 +386,7 @@ public class SpiffyMarkerCommand {
     @Nullable
     private static String getOptionalString(CommandContext<CommandSourceStack> context, String name) {
         try {
-            return StringArgumentType.getString(context, name);
+            return StringArgument.getString(context, name);
         } catch (IllegalArgumentException ex) {
             return null;
         }
@@ -392,7 +395,7 @@ public class SpiffyMarkerCommand {
     @Nullable
     private static Boolean getOptionalBool(CommandContext<CommandSourceStack> context, String name) {
         try {
-            return BoolArgumentType.getBool(context, name);
+            return BooleanArgument.getBool(context, name);
         } catch (IllegalArgumentException ex) {
             return null;
         }

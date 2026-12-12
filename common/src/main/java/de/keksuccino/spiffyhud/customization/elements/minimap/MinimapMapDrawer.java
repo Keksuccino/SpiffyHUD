@@ -1,7 +1,6 @@
 package de.keksuccino.spiffyhud.customization.elements.minimap;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import de.keksuccino.fancymenu.util.rendering.GuiScissorUtil;
@@ -10,9 +9,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -44,8 +43,8 @@ final class MinimapMapDrawer {
      * @param color The tint of the texture as ARGB color.
      */
     static void drawTexture(@NotNull GuiGraphicsExtractor graphics, @NotNull Identifier location, float @NotNull [] quads, int x, int y, int width, int height, int color) {
-        AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(location);
-        drawQuads(graphics, texture.getTextureView(), texture.getSampler(), quads, x, y, width, height, color);
+        TextureHandle texture = Minecraft.getInstance().getTextureManager().getTexture(location);
+        drawQuads(graphics, texture.textureView(), texture.sampler(), quads, x, y, width, height, color);
     }
 
     private static void drawQuads(@NotNull GuiGraphicsExtractor graphics, @NotNull GpuTextureView textureView, @NotNull GpuSampler sampler, float @NotNull [] quads, int x, int y, int width, int height, int color) {
@@ -75,8 +74,8 @@ final class MinimapMapDrawer {
         }
 
         @Override
-        public @NotNull RenderPipeline pipeline() {
-            return RenderPipelines.GUI_TEXTURED;
+        public @NotNull GuiPipeline pipeline() {
+            return GuiPipeline.TEXTURED;
         }
 
     }

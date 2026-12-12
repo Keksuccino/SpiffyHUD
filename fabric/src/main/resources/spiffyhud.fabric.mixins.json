@@ -6,6 +6,7 @@
   ],
   "client": [
     "client.MixinGui",
+    "client.MixinSpectatorGui",
     "client.MixinVanillaWidgetEditorElement"
   ],
   "injectors": {

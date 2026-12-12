@@ -2,12 +2,13 @@ package de.keksuccino.spiffyhud.customization.elements.vanillalike.air;
 
 import de.keksuccino.fancymenu.customization.element.AbstractElement;
 import de.keksuccino.fancymenu.customization.element.ElementBuilder;
+import de.keksuccino.fancymenu.util.MathUtils;
 import de.keksuccino.spiffyhud.SpiffyUtils;
 import de.keksuccino.spiffyhud.util.SpiffyAlignment;
 import de.keksuccino.spiffyhud.util.rendering.SpiffyRenderUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.ARGB;
@@ -159,7 +160,7 @@ public class VanillaLikePlayerAirElement extends AbstractElement {
                 } else {
                     // Use normal sprite rendering for left alignments
                     graphics.blitSprite(
-                        RenderPipelines.GUI_TEXTURED,
+                        GuiPipeline.TEXTURED,
                         bubbleSprite, 
                         bubbleX, 
                         bubbleY, 
@@ -205,7 +206,7 @@ public class VanillaLikePlayerAirElement extends AbstractElement {
         }
 
         int maxAir = Math.max(1, player.getMaxAirSupply());
-        int currentAir = Mth.clamp(player.getAirSupply(), 0, maxAir);
+        int currentAir = MathUtils.clamp(player.getAirSupply(), 0, maxAir);
         boolean isInWater = player.isEyeInFluid(FluidTags.WATER);
         return new AirData(currentAir, maxAir, isInWater);
     }
@@ -219,7 +220,7 @@ public class VanillaLikePlayerAirElement extends AbstractElement {
 
         private AirData {
             maxAir = Math.max(1, maxAir);
-            currentAir = Mth.clamp(currentAir, 0, maxAir);
+            currentAir = MathUtils.clamp(currentAir, 0, maxAir);
         }
 
         private boolean shouldRender() {

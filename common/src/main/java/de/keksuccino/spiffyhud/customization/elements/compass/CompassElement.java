@@ -25,7 +25,7 @@ import de.keksuccino.spiffyhud.util.rendering.SpiffyRenderUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
@@ -417,7 +417,7 @@ public class CompassElement extends AbstractElement {
         int left = layout.x();
         int width = Math.max(1, layout.width());
         float halfFieldOfView = projection.fieldOfView() / 2.0F;
-        int sliceCount = Mth.clamp(width / CURVED_BAR_SLICE_WIDTH, 1, MAX_CURVED_BAR_SLICES);
+        int sliceCount = MathUtils.clamp(width / CURVED_BAR_SLICE_WIDTH, 1, MAX_CURVED_BAR_SLICES);
         int sliceLeft = left;
         float stripLeft = stripOffset;
         for (int slice = 1; slice <= sliceCount; slice++) {
@@ -446,7 +446,7 @@ public class CompassElement extends AbstractElement {
     }
 
     private void blitBarTextureTile(@NotNull GuiGraphicsExtractor graphics, @NotNull TextureHandle handle, int drawX, int drawY, int destWidth, int destHeight) {
-        graphics.blit(RenderPipelines.GUI_TEXTURED, handle.location(), drawX, drawY, 0.0F, 0.0F, destWidth, destHeight, destWidth, destHeight, ARGB.white(this.opacity));
+        graphics.blit(GuiPipeline.TEXTURED, handle.location(), drawX, drawY, 0.0F, 0.0F, destWidth, destHeight, destWidth, destHeight, ARGB.white(this.opacity));
     }
 
     private void drawGradeLines(@NotNull GuiGraphicsExtractor graphics, @NotNull CompassLayout layout, @NotNull ResolvedColors colors, @NotNull CompassReading reading) {
@@ -493,7 +493,7 @@ public class CompassElement extends AbstractElement {
         if (this.drawTickTexture(graphics, layout, x, texture, offsetY)) {
             return;
         }
-        int xi = Mth.clamp(Mth.floor(x), layout.x(), layout.x() + layout.width() - 1);
+        int xi = MathUtils.clamp(Mth.floor(x), layout.x(), layout.x() + layout.width() - 1);
         int offset = Mth.floor(offsetY);
         CompassArt.drawLine(graphics, xi, top + offset, bottom + offset, color, this.shadowsEnabled);
     }
@@ -510,7 +510,7 @@ public class CompassElement extends AbstractElement {
         float drawX = centerX - destWidth / 2.0F;
         int drawXi = Mth.floor(drawX);
         int drawYi = layout.y() + Mth.floor(offsetY);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, handle.location(), drawXi, drawYi, 0.0F, 0.0F, destWidth, destHeight, destWidth, destHeight, ARGB.white(this.opacity));
+        graphics.blit(GuiPipeline.TEXTURED, handle.location(), drawXi, drawYi, 0.0F, 0.0F, destWidth, destHeight, destWidth, destHeight, ARGB.white(this.opacity));
         return true;
     }
 
@@ -640,8 +640,8 @@ public class CompassElement extends AbstractElement {
     }
 
     private float computeDotCenterY(float minY, float maxY, float ratio) {
-        float clampedRatio = Mth.clamp(ratio, 0.0F, 1.0F);
-        return Mth.clamp(Mth.lerp(clampedRatio, minY, maxY), minY, maxY);
+        float clampedRatio = MathUtils.clamp(ratio, 0.0F, 1.0F);
+        return MathUtils.clamp(Mth.lerp(clampedRatio, minY, maxY), minY, maxY);
     }
 
     private float computeBaseDotDiameter(@NotNull CompassLayout layout) {
@@ -657,7 +657,7 @@ public class CompassElement extends AbstractElement {
         if (icons != null) {
             return icons.atlas().getIconWidth(icon) * layout.iconScale();
         }
-        return Mth.clamp(layout.height() * 0.12F, BASE_DOT_DIAMETER_MIN, BASE_DOT_DIAMETER_MAX);
+        return MathUtils.clamp(layout.height() * 0.12F, BASE_DOT_DIAMETER_MIN, BASE_DOT_DIAMETER_MAX);
     }
 
     /**
@@ -668,7 +668,7 @@ public class CompassElement extends AbstractElement {
     }
 
     private float computeScaledRadius(float baseDiameter, float scaleMultiplier) {
-        float scaledDiameter = Mth.clamp(baseDiameter * scaleMultiplier, MIN_SCALED_DOT_DIAMETER, MAX_SCALED_DOT_DIAMETER);
+        float scaledDiameter = MathUtils.clamp(baseDiameter * scaleMultiplier, MIN_SCALED_DOT_DIAMETER, MAX_SCALED_DOT_DIAMETER);
         return Math.max(1.0F, scaledDiameter / 2.0F);
     }
 
@@ -760,7 +760,7 @@ public class CompassElement extends AbstractElement {
         }
         int needleWidth = Math.max(1, Mth.floor(layout.width() * 0.008F));
         int half = Math.max(0, needleWidth / 2);
-        int xi = Mth.clamp(Mth.floor(centerX) - half, layout.x(), layout.x() + layout.width() - needleWidth);
+        int xi = MathUtils.clamp(Mth.floor(centerX) - half, layout.x(), layout.x() + layout.width() - needleWidth);
         int pixelOffset = Mth.floor(offsetY);
         int top = layout.y() + pixelOffset;
         graphics.fill(xi, top, xi + needleWidth, top + layout.height(), marker.color());
@@ -884,8 +884,8 @@ public class CompassElement extends AbstractElement {
         int minY = layout.y();
         int maxLeft = Math.max(minX, minX + maxWidth - size);
         int maxTop = Math.max(minY, minY + maxHeight - size);
-        int left = Mth.clamp(Mth.floor(centerX - radius), minX, maxLeft);
-        int top = Mth.clamp(Mth.floor(centerY - radius), minY, maxTop);
+        int left = MathUtils.clamp(Mth.floor(centerX - radius), minX, maxLeft);
+        int top = MathUtils.clamp(Mth.floor(centerY - radius), minY, maxTop);
         return new DotBounds(left, top, size);
     }
 
@@ -895,7 +895,7 @@ public class CompassElement extends AbstractElement {
             return false;
         }
         int size = bounds.size();
-        graphics.blit(RenderPipelines.GUI_TEXTURED, handle.location(), bounds.left(), bounds.top(), 0.0F, 0.0F, size, size, size, size, ARGB.white(this.opacity));
+        graphics.blit(GuiPipeline.TEXTURED, handle.location(), bounds.left(), bounds.top(), 0.0F, 0.0F, size, size, size, size, ARGB.white(this.opacity));
         return true;
     }
 
@@ -923,7 +923,7 @@ public class CompassElement extends AbstractElement {
         if (this.drawNeedlePointers(graphics, layout, colors, centerX, offset, colors.needleColor())) {
             return;
         }
-        int xi = Mth.clamp(centerX - half, layout.x(), layout.x() + layout.width() - needleWidth);
+        int xi = MathUtils.clamp(centerX - half, layout.x(), layout.x() + layout.width() - needleWidth);
         int pixelOffset = Mth.floor(offset);
         int top = layout.y() + pixelOffset;
         graphics.fill(xi, top, xi + needleWidth, top + layout.height(), colors.needleColor());
@@ -938,7 +938,7 @@ public class CompassElement extends AbstractElement {
         if (icons == null) {
             return false;
         }
-        float clampedX = Mth.clamp(centerX, layout.x(), layout.x() + layout.width() - 1);
+        float clampedX = MathUtils.clamp(centerX, layout.x(), layout.x() + layout.width() - 1);
         int offset = Mth.floor(offsetY);
         CompassArt.drawPointers(graphics, icons, Mth.floor(clampedX) + 0.5F, layout.outerY() + offset, layout.outerBottom() + offset, color, colors.frameOutlineColor(), colors.white());
         return true;
@@ -993,7 +993,7 @@ public class CompassElement extends AbstractElement {
         int minX = layout.x();
         int maxX = layout.x() + layout.width();
         if (maxX > minX) {
-            drawX = Mth.clamp(drawX, (float) minX, (float) maxX);
+            drawX = MathUtils.clamp(drawX, (float) minX, (float) maxX);
         }
         if (this.labelPlatesEnabled) {
             this.addPlateLabel(layout, label, drawX, this.resolveDeathPointerLabelYOffset(), this.resolveDeathPointerLabelScaleMultiplier(), this.deathPointerLabelOutlineEnabled);
@@ -1030,23 +1030,23 @@ public class CompassElement extends AbstractElement {
         int[] scaled = handle.aspectRatio().getAspectRatioSizeByMaximumSize(availableWidth, availableHeight);
         int destWidth = Math.max(1, Math.min(scaled[0], availableWidth));
         int destHeight = Math.max(1, Math.min(scaled[1], availableHeight));
-        float targetCenterX = clampCenter ? Mth.clamp(centerX, layout.x(), layout.x() + layout.width()) : centerX;
-        float resolvedCenterY = clampCenter ? Mth.clamp(centerY, layout.y(), layout.y() + layout.height()) : centerY;
+        float targetCenterX = clampCenter ? MathUtils.clamp(centerX, layout.x(), layout.x() + layout.width()) : centerX;
+        float resolvedCenterY = clampCenter ? MathUtils.clamp(centerY, layout.y(), layout.y() + layout.height()) : centerY;
         float drawX = targetCenterX - ((float) destWidth / 2.0F);
         float drawY = resolvedCenterY - ((float) destHeight / 2.0F);
         if (clampCenter) {
             float minX = layout.x();
             float maxX = layout.x() + layout.width();
-            drawX = Mth.clamp(drawX, minX, maxX - (float) destWidth);
+            drawX = MathUtils.clamp(drawX, minX, maxX - (float) destWidth);
         }
         if (clampCenter) {
             float minY = layout.y();
             float maxY = layout.y() + layout.height();
-            drawY = Mth.clamp(drawY, minY, maxY - (float) destHeight);
+            drawY = MathUtils.clamp(drawY, minY, maxY - (float) destHeight);
         }
         int drawXi = Mth.floor(drawX);
         int drawYi = Mth.floor(drawY);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, handle.location(), drawXi, drawYi, 0.0F, 0.0F, destWidth, destHeight, destWidth, destHeight, ARGB.white(this.opacity));
+        graphics.blit(GuiPipeline.TEXTURED, handle.location(), drawXi, drawYi, 0.0F, 0.0F, destWidth, destHeight, destWidth, destHeight, ARGB.white(this.opacity));
     }
 
     private boolean drawCardinalTexture(@NotNull GuiGraphicsExtractor graphics, @NotNull CompassLayout layout, float centerX, float centerY, float scale, @Nullable ResourceSupplier<ITexture> supplier) {
@@ -1066,7 +1066,7 @@ public class CompassElement extends AbstractElement {
         float drawY = centerY - (destHeight / 2.0F);
         int drawXi = Mth.floor(drawX);
         int drawYi = Mth.floor(drawY);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, handle.location(), drawXi, drawYi, 0.0F, 0.0F, destWidth, destHeight, destWidth, destHeight, ARGB.white(this.opacity));
+        graphics.blit(GuiPipeline.TEXTURED, handle.location(), drawXi, drawYi, 0.0F, 0.0F, destWidth, destHeight, destWidth, destHeight, ARGB.white(this.opacity));
         return true;
     }
 
@@ -1115,7 +1115,7 @@ public class CompassElement extends AbstractElement {
     }
 
     private float computeBaseNumberScale(@NotNull CompassLayout layout) {
-        float baseScale = Mth.clamp(layout.height() / 60.0F, 0.55F, 3.0F);
+        float baseScale = MathUtils.clamp(layout.height() / 60.0F, 0.55F, 3.0F);
         return Math.max(0.4F, baseScale * 0.8F);
     }
 
@@ -1191,7 +1191,7 @@ public class CompassElement extends AbstractElement {
     private int applyOpacity(int argb) {
         int alpha = (argb >>> 24) & 0xFF;
         int rgb = argb & 0x00FFFFFF;
-        int adjustedAlpha = (int) Mth.clamp(alpha * this.opacity, 0.0F, 255.0F);
+        int adjustedAlpha = (int) MathUtils.clamp(alpha * this.opacity, 0.0F, 255.0F);
         return (adjustedAlpha << 24) | rgb;
     }
 
@@ -1366,7 +1366,7 @@ public class CompassElement extends AbstractElement {
                 if (!Float.isFinite(parsed)) {
                     return fallback;
                 }
-                return Mth.clamp(parsed, min, max);
+                return MathUtils.clamp(parsed, min, max);
             } catch (NumberFormatException ignored) {
             }
         }
@@ -1465,7 +1465,7 @@ public class CompassElement extends AbstractElement {
         for (ResolvedWaypoint waypoint : waypoints) {
             String symbol = this.xaeroWaypointSymbolsEnabled ? waypoint.symbol() : "";
             float width = XaeroWaypointBox.getWidth(font, symbol) * scale;
-            float left = Mth.clamp(this.computeScreenX(layout, waypoint.relativeDegrees()) - width / 2.0F, layout.x(), Math.max(layout.x(), layout.x() + layout.width() - width));
+            float left = MathUtils.clamp(this.computeScreenX(layout, waypoint.relativeDegrees()) - width / 2.0F, layout.x(), Math.max(layout.x(), layout.x() + layout.width() - width));
             pose.pushMatrix();
             pose.translate(SpiffyRenderUtils.snapToPixel(left), top);
             pose.scale(scale, scale);
@@ -1498,8 +1498,8 @@ public class CompassElement extends AbstractElement {
 
     private float computeXaeroWaypointSize(@NotNull CompassLayout layout) {
         // Bigger than marker dots by default, so the waypoint symbol fits in with the normal font size on a default-sized compass
-        float baseSize = Mth.clamp(layout.height() * XAERO_WAYPOINT_BASE_SIZE_FACTOR, XAERO_WAYPOINT_BASE_SIZE_MIN, XAERO_WAYPOINT_BASE_SIZE_MAX);
-        return Mth.clamp(baseSize * this.resolveDotScale(this.xaeroWaypointScale), MIN_SCALED_DOT_DIAMETER, MAX_SCALED_DOT_DIAMETER);
+        float baseSize = MathUtils.clamp(layout.height() * XAERO_WAYPOINT_BASE_SIZE_FACTOR, XAERO_WAYPOINT_BASE_SIZE_MIN, XAERO_WAYPOINT_BASE_SIZE_MAX);
+        return MathUtils.clamp(baseSize * this.resolveDotScale(this.xaeroWaypointScale), MIN_SCALED_DOT_DIAMETER, MAX_SCALED_DOT_DIAMETER);
     }
 
     private void drawXaeroWaypointSymbol(@NotNull GuiGraphicsExtractor graphics, @NotNull DotBounds bounds, @NotNull ResolvedWaypoint waypoint) {
@@ -1775,7 +1775,7 @@ public class CompassElement extends AbstractElement {
         if (!this.isWithinFieldOfView(layout, relative)) {
             return;
         }
-        float ratio = (float) Mth.clamp(distance / maxRange, 0.0D, 1.0D);
+        float ratio = (float) MathUtils.clamp(distance / maxRange, 0.0D, 1.0D);
         dots.add(new MobDotData(relative, ratio, mob));
     }
 
@@ -1891,7 +1891,7 @@ public class CompassElement extends AbstractElement {
             } else if (this.tickLinePosition == TickLinePosition.TOP) {
                 rowTop = majorBottom + SINGLE_ROW_TEXT_GAP;
             }
-            float rowScale = Mth.clamp((rowBottom - rowTop) / SINGLE_ROW_TEXT_ROOM, 0.5F, 3.0F);
+            float rowScale = MathUtils.clamp((rowBottom - rowTop) / SINGLE_ROW_TEXT_ROOM, 0.5F, 3.0F);
             cardinalScale = rowScale * cardinalMultiplier;
             numberScale = rowScale * degreeMultiplier;
             if (this.pixelPerfectText) {
@@ -1901,7 +1901,7 @@ public class CompassElement extends AbstractElement {
             cardinalCenterY = (rowTop + rowBottom) / 2.0F;
             numberCenterY = cardinalCenterY;
         } else {
-            float baseScale = Mth.clamp(height / 60.0F, 0.55F, 3.0F);
+            float baseScale = MathUtils.clamp(height / 60.0F, 0.55F, 3.0F);
             cardinalScale = baseScale * cardinalMultiplier;
             numberScale = Math.max(0.4F, baseScale * 0.8F) * degreeMultiplier;
             if (this.pixelPerfectText) {
@@ -1910,8 +1910,8 @@ public class CompassElement extends AbstractElement {
             }
             float cardinalHalfHeight = textHeight * cardinalScale / 2.0F;
             float numberHalfHeight = textHeight * numberScale / 2.0F;
-            cardinalCenterY = Mth.clamp(y + height * 0.28F, y + cardinalHalfHeight, y + height - cardinalHalfHeight);
-            numberCenterY = Mth.clamp(y + height * 0.78F, y + numberHalfHeight, y + height - numberHalfHeight);
+            cardinalCenterY = MathUtils.clamp(y + height * 0.28F, y + cardinalHalfHeight, y + height - cardinalHalfHeight);
+            numberCenterY = MathUtils.clamp(y + height * 0.78F, y + numberHalfHeight, y + height - numberHalfHeight);
         }
         float iconScale = SpiffyRenderUtils.snapScaleToPixels(Math.max(1.0F, outerHeight / ART_ICON_REFERENCE_HEIGHT));
         CompassProjection projection = new CompassProjection(x, width, this.resolveFieldOfView(), this.resolveCurvature());

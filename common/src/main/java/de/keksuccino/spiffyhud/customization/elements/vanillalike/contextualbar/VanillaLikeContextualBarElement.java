@@ -7,7 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.resources.WaypointStyle;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -217,7 +217,7 @@ public class VanillaLikeContextualBarElement extends AbstractElement {
 
             // Draw the empty (background) experience bar.
             graphics.blitSprite(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 EXPERIENCE_BAR_BACKGROUND_SPRITE, 
                 x, 
                 y, 
@@ -230,7 +230,7 @@ public class VanillaLikeContextualBarElement extends AbstractElement {
             if (filledBarWidth > 0) {
                 graphics.enableScissor(x, y, x + filledBarWidth, y + height);
                 graphics.blitSprite(
-                    RenderPipelines.GUI_TEXTURED,
+                    GuiPipeline.TEXTURED,
                     EXPERIENCE_BAR_PROGRESS_SPRITE,
                     x,
                     y,
@@ -276,7 +276,7 @@ public class VanillaLikeContextualBarElement extends AbstractElement {
 
         // Draw the background
         graphics.blitSprite(
-            RenderPipelines.GUI_TEXTURED,
+            GuiPipeline.TEXTURED,
             JUMP_BAR_BACKGROUND_SPRITE,
             x,
             y,
@@ -288,11 +288,11 @@ public class VanillaLikeContextualBarElement extends AbstractElement {
         if (isEditor()) {
             // Show half-filled jump bar in editor
             int filledWidth = Mth.lerpDiscrete(0.5F, 0, width);
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, JUMP_BAR_PROGRESS_SPRITE, width, height, 0, 0, x, y, filledWidth, height, color);
+            graphics.blitSprite(GuiPipeline.TEXTURED, JUMP_BAR_PROGRESS_SPRITE, width, height, 0, 0, x, y, filledWidth, height, color);
         } else if (jumpableVehicle.getJumpCooldown() > 0) {
             // Show cooldown overlay
             graphics.blitSprite(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 JUMP_BAR_COOLDOWN_SPRITE,
                 x,
                 y,
@@ -304,7 +304,7 @@ public class VanillaLikeContextualBarElement extends AbstractElement {
             // Show jump progress
             int filledWidth = Mth.lerpDiscrete(player.getJumpRidingScale(), 0, width);
             if (filledWidth > 0) {
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, JUMP_BAR_PROGRESS_SPRITE, width, height, 0, 0, x, y, filledWidth, height, color);
+                graphics.blitSprite(GuiPipeline.TEXTURED, JUMP_BAR_PROGRESS_SPRITE, width, height, 0, 0, x, y, filledWidth, height, color);
             }
         }
     }
@@ -317,7 +317,7 @@ public class VanillaLikeContextualBarElement extends AbstractElement {
 
         // Draw the background
         graphics.blitSprite(
-            RenderPipelines.GUI_TEXTURED,
+            GuiPipeline.TEXTURED,
             LOCATOR_BAR_BACKGROUND,
             x,
             y,
@@ -352,7 +352,7 @@ public class VanillaLikeContextualBarElement extends AbstractElement {
         int dotX = screenMiddle + dotPosition;
         int dotY = barY - 2;
 
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, dotX, dotY, DOT_SIZE, DOT_SIZE, ARGB.multiply(waypointColor, opacityColor));
+        graphics.blitSprite(GuiPipeline.TEXTURED, sprite, dotX, dotY, DOT_SIZE, DOT_SIZE, ARGB.multiply(waypointColor, opacityColor));
         renderLocatorArrow(graphics, dotX, barY, opacityColor, pitchDirection);
     }
 
@@ -393,7 +393,7 @@ public class VanillaLikeContextualBarElement extends AbstractElement {
         
         // Draw waypoint dot
         graphics.blitSprite(
-            RenderPipelines.GUI_TEXTURED,
+            GuiPipeline.TEXTURED,
             sprite,
             dotX,
             dotY,
@@ -424,7 +424,7 @@ public class VanillaLikeContextualBarElement extends AbstractElement {
         }
 
         graphics.blitSprite(
-            RenderPipelines.GUI_TEXTURED,
+            GuiPipeline.TEXTURED,
             arrowSprite,
             dotX + 1,
             arrowY,

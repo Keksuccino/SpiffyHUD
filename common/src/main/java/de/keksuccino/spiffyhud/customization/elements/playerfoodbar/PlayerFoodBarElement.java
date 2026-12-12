@@ -11,7 +11,7 @@ import de.keksuccino.spiffyhud.SpiffyUtils;
 import de.keksuccino.spiffyhud.util.SpiffyAlignment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -175,7 +175,7 @@ public class PlayerFoodBarElement extends AbstractElement {
             try {
                 ITexture texture = supplier.get();
                 if ((texture != null) && texture.isReady() && (texture.getResourceLocation() != null)) {
-                    graphics.blit(RenderPipelines.GUI_TEXTURED, texture.getResourceLocation(), 0, 0, 0.0F, 0.0F, size, size, size, size, ARGB.white(this.opacity));
+                    graphics.blit(GuiPipeline.TEXTURED, texture.getResourceLocation(), 0, 0, 0.0F, 0.0F, size, size, size, size, ARGB.white(this.opacity));
                     return;
                 }
             } catch (Exception ex) {
@@ -275,7 +275,7 @@ public class PlayerFoodBarElement extends AbstractElement {
                 if (!Float.isFinite(parsed)) {
                     return DEFAULT_SCALE;
                 }
-                return Mth.clamp(parsed, MIN_SCALE, MAX_SCALE);
+                return MathUtils.clamp(parsed, MIN_SCALE, MAX_SCALE);
             } catch (NumberFormatException ignored) {}
         }
         return DEFAULT_SCALE;
@@ -299,7 +299,7 @@ public class PlayerFoodBarElement extends AbstractElement {
 
     private float fillForSlot(float value, int slot) {
         float slotLowerBound = slot * 2.0F;
-        return Mth.clamp(value - slotLowerBound, 0.0F, 2.0F);
+        return MathUtils.clamp(value - slotLowerBound, 0.0F, 2.0F);
     }
 
     private void cleanupExpiredBlinks(long now) {

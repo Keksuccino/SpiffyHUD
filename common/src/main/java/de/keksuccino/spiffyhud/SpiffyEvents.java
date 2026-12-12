@@ -13,7 +13,7 @@ import de.keksuccino.spiffyhud.customization.SpiffyOverlayScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.PauseScreen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.apache.logging.log4j.LogManager;
@@ -39,22 +39,22 @@ public class SpiffyEvents {
             }) {
 
                 @Override
-                protected void extractContents(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+                protected void extractContents(@NotNull GuiGraphicsExtractor graphics) {
 
                     var m = CustomizationOverlay.getCurrentMenuBarInstance();
                     if ((m == null) || !m.isUserNavigatingInMenuBar()) {
                         TooltipHandler.INSTANCE.addRenderTickTooltip(UITooltip.of(LocalizationUtils.splitLocalizedLines("spiffyhud.edit_hud.desc")), () -> this.isHovered);
                     }
 
-                    if (this.isHoveredOrFocused()) {
+                    if (this.isHighlighted()) {
                         this.setX(-20);
                     } else {
                         this.setX(-30);
                     }
 
-                    super.extractContents(graphics, mouseX, mouseY, partial);
+                    super.extractContents(graphics);
 
-                    graphics.blit(RenderPipelines.GUI_TEXTURED, EDIT_BUTTON_TEXTURE, this.getX(), this.getY(), 0.0f, 0.0f, this.getWidth(), this.getHeight(), this.getWidth(), this.getHeight());
+                    graphics.blit(GuiPipeline.TEXTURED, EDIT_BUTTON_TEXTURE, this.getX(), this.getY(), 0.0f, 0.0f, this.getWidth(), this.getHeight(), this.getWidth(), this.getHeight());
 
                 }
 
@@ -78,7 +78,7 @@ public class SpiffyEvents {
 
         if ((e.getScreen() instanceof PauseScreen p) && p.showsPauseMenu() && CustomizationOverlay.isOverlayVisible(p)) {
             if (this.spiffyButton != null) {
-                this.spiffyButton.extractRenderState(e.getGraphics(), e.getMouseX(), e.getMouseY(), e.getPartial());
+                this.spiffyButton.extractRenderState(e.getGraphics());
             }
         }
 

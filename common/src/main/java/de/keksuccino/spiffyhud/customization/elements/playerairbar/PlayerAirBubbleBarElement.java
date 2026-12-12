@@ -11,7 +11,7 @@ import de.keksuccino.spiffyhud.SpiffyUtils;
 import de.keksuccino.spiffyhud.util.SpiffyAlignment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -175,7 +175,7 @@ public class PlayerAirBubbleBarElement extends AbstractElement {
             try {
                 ITexture texture = supplier.get();
                 if ((texture != null) && texture.isReady() && (texture.getResourceLocation() != null)) {
-                    graphics.blit(RenderPipelines.GUI_TEXTURED, texture.getResourceLocation(), 0, 0, 0.0F, 0.0F, size, size, size, size, ARGB.white(this.opacity));
+                    graphics.blit(GuiPipeline.TEXTURED, texture.getResourceLocation(), 0, 0, 0.0F, 0.0F, size, size, size, size, ARGB.white(this.opacity));
                     return;
                 }
             } catch (Exception ex) {
@@ -270,7 +270,7 @@ public class PlayerAirBubbleBarElement extends AbstractElement {
         }
 
         int maxAir = Math.max(1, player.getMaxAirSupply());
-        int currentAir = Mth.clamp(player.getAirSupply(), 0, maxAir);
+        int currentAir = MathUtils.clamp(player.getAirSupply(), 0, maxAir);
         return new PlayerData(currentAir, maxAir);
     }
 
@@ -286,7 +286,7 @@ public class PlayerAirBubbleBarElement extends AbstractElement {
                 if (!Float.isFinite(parsed)) {
                     return DEFAULT_SCALE;
                 }
-                return Mth.clamp(parsed, MIN_SCALE, MAX_SCALE);
+                return MathUtils.clamp(parsed, MIN_SCALE, MAX_SCALE);
             } catch (NumberFormatException ignored) {}
         }
         return DEFAULT_SCALE;
@@ -310,12 +310,12 @@ public class PlayerAirBubbleBarElement extends AbstractElement {
 
     private static BubbleCounts calculateBubbleCounts(float airValue, int maxAir) {
         int safeMaxAir = Math.max(1, maxAir);
-        int clampedAir = Mth.clamp(Mth.floor(airValue), 0, safeMaxAir);
+        int clampedAir = MathUtils.clamp(Mth.floor(airValue), 0, safeMaxAir);
         double ratio = (double) BASE_SLOT_COUNT / (double) safeMaxAir;
         int full = Mth.ceil(((double) clampedAir - 2.0D) * ratio);
         int popping = Mth.ceil((double) clampedAir * ratio) - full;
-        full = Mth.clamp(full, 0, BASE_SLOT_COUNT);
-        popping = Mth.clamp(popping, 0, BASE_SLOT_COUNT - full);
+        full = MathUtils.clamp(full, 0, BASE_SLOT_COUNT);
+        popping = MathUtils.clamp(popping, 0, BASE_SLOT_COUNT - full);
         return new BubbleCounts(full, popping);
     }
 
@@ -392,7 +392,7 @@ public class PlayerAirBubbleBarElement extends AbstractElement {
 
         PlayerData(int currentAir, int maxAir) {
             this.maxAir = Math.max(1, maxAir);
-            this.currentAir = Mth.clamp(currentAir, 0, this.maxAir);
+            this.currentAir = MathUtils.clamp(currentAir, 0, this.maxAir);
             this.airPerSlot = this.maxAir / (float) BASE_SLOT_COUNT;
             BubbleCounts counts = calculateBubbleCounts(this.currentAir, this.maxAir);
             this.fullBubbles = counts.full();

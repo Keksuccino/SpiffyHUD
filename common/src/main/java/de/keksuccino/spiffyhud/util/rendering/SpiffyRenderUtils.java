@@ -4,7 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import de.keksuccino.spiffyhud.mixin.mixins.common.client.IMixinGuiGraphics;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.metadata.gui.GuiMetadataSection;
 import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
@@ -57,7 +57,7 @@ public class SpiffyRenderUtils {
         // Cast to our extended interface and use the mixin method
         ExtendedGuiGraphics extended = (ExtendedGuiGraphics) graphics;
         extended.blitMirrored_Spiffy(
-            RenderPipelines.GUI_TEXTURED,
+            GuiPipeline.TEXTURED,
             atlasLocation,
             x, y,
             width, height,
@@ -145,7 +145,7 @@ public class SpiffyRenderUtils {
         // Use the mixin method with the sprite's texture coordinates
         ExtendedGuiGraphics extended = (ExtendedGuiGraphics) graphics;
         extended.blitMirrored_Spiffy(
-            RenderPipelines.GUI_TEXTURED,
+            GuiPipeline.TEXTURED,
             atlasLocation,
             x, y,
             width, height,
@@ -202,7 +202,7 @@ public class SpiffyRenderUtils {
         
         if (guiSpriteScaling instanceof GuiSpriteScaling.Stretch) {
             mixinGraphics.invoke_private_blitSprite_Spiffy(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 textureAtlasSprite,
                 textureWidth,
                 textureHeight,
@@ -216,7 +216,7 @@ public class SpiffyRenderUtils {
             );
         } else {
             graphics.enableScissor(x, y, x + uWidth, y + vHeight);
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x - uPosition, y - vPosition, textureWidth, textureHeight, color);
+            graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x - uPosition, y - vPosition, textureWidth, textureHeight, color);
             graphics.disableScissor();
         }
     }
@@ -255,7 +255,7 @@ public class SpiffyRenderUtils {
         // Cast to our extended interface and use the matrix-based mixin method
         ExtendedGuiGraphics extended = (ExtendedGuiGraphics) graphics;
         extended.blitMirroredMatrix_Spiffy(
-            RenderPipelines.GUI_TEXTURED,
+            GuiPipeline.TEXTURED,
             atlasLocation,
             x, y,
             width, height,

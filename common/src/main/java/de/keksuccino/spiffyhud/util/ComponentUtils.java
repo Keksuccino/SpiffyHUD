@@ -88,7 +88,7 @@ public class ComponentUtils {
         StringBuilder text = new StringBuilder();
         // An array, because the visitor lambda can't change local variables
         String[] lastFormatting = {""};
-        component.visit((style, content) -> {
+        component.visitUnbounded((style, content) -> {
             if (content.isEmpty()) return Optional.empty();
             String formatting = getLegacyFormatting(style);
             if (!formatting.equals(lastFormatting[0])) {

@@ -5,7 +5,7 @@ import de.keksuccino.fancymenu.customization.element.ElementBuilder;
 import de.keksuccino.spiffyhud.util.rendering.SpiffyRenderUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -79,7 +79,7 @@ public class VanillaLikeAttackIndicatorElement extends AbstractElement {
             // Render hotbar version (only shown when not fully charged)
             if (attackStrength < 1.0f) {
                 // First render the background
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR_ATTACK_INDICATOR_BACKGROUND_SPRITE, x, y, width, height, ARGB.white(this.opacity));
+                graphics.blitSprite(GuiPipeline.TEXTURED, HOTBAR_ATTACK_INDICATOR_BACKGROUND_SPRITE, x, y, width, height, ARGB.white(this.opacity));
 
                 // Then render the foreground based on attack strength
                 int fillHeight = (int)(height * attackStrength);
@@ -106,7 +106,7 @@ public class VanillaLikeAttackIndicatorElement extends AbstractElement {
 
             if (readyToAttack) {
                 // Render the "ready to attack" indicator
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, CROSSHAIR_ATTACK_INDICATOR_FULL_SPRITE, x, y, width, height, ARGB.white(this.opacity));
+                graphics.blitSprite(GuiPipeline.TEXTURED, CROSSHAIR_ATTACK_INDICATOR_FULL_SPRITE, x, y, width, height, ARGB.white(this.opacity));
             } else if (attackStrength < 1.0f) {
                 // Determine a proper height for the progress bar (maintaining aspect ratio)
                 int barHeight = height;
@@ -115,7 +115,7 @@ public class VanillaLikeAttackIndicatorElement extends AbstractElement {
                 }
 
                 // First render the background bar
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, CROSSHAIR_ATTACK_INDICATOR_BACKGROUND_SPRITE, x, y, width, barHeight, ARGB.white(this.opacity));
+                graphics.blitSprite(GuiPipeline.TEXTURED, CROSSHAIR_ATTACK_INDICATOR_BACKGROUND_SPRITE, x, y, width, barHeight, ARGB.white(this.opacity));
 
                 // Then render the foreground based on attack strength
                 int fillWidth = (int)(width * attackStrength);

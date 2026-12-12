@@ -1,7 +1,7 @@
 package de.keksuccino.spiffyhud.mixin.mixins.common.client;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -17,6 +17,6 @@ public interface IMixinGuiGraphics {
     @Accessor("guiRenderState") GuiRenderState get_guiRenderState_Spiffy();
 
     @Invoker("blitSprite")
-    void invoke_private_blitSprite_Spiffy(RenderPipeline renderTypeGetter, TextureAtlasSprite sprite, int textureWidth, int textureHeight, int uPosition, int vPosition, int x, int y, int uWidth, int vHeight, int color);
+    void invoke_private_blitSprite_Spiffy(GuiPipeline renderTypeGetter, TextureAtlasSprite sprite, int textureWidth, int textureHeight, int uPosition, int vPosition, int x, int y, int uWidth, int vHeight, int color);
 
 }

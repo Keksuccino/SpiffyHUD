@@ -22,7 +22,7 @@ class MinecraftPortCompatibilityTest {
     private static final String MOD_ROOT = "de/keksuccino/spiffyhud/";
     private static final String MIXIN_ROOT = MOD_ROOT + "mixin/mixins/common/client/";
     private static final String GRAPHICS = "net/minecraft/client/gui/GuiGraphicsExtractor";
-    private static final String PIPELINE = "Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;";
+    private static final String PIPELINE = "Lnet/minecraft/client/gui/GuiPipeline;";
 
     @Test
     void graphicsExclusionInjectionsResolveAgainstMinecraft() throws IOException {
@@ -43,14 +43,14 @@ class MinecraftPortCompatibilityTest {
     }
 
     @Test
-    void mirroredBlitShadowResolvesToTheRenderPearlOverload() throws IOException {
+    void mirroredBlitShadowResolvesToTheGuiPipelineOverload() throws IOException {
         MethodNode shadow = method(readClass(MIXIN_ROOT + "MixinGuiGraphics"), "innerBlit");
         assertTrue(shadow.desc.startsWith("(" + PIPELINE));
         assertTrue(readClass(GRAPHICS).methods.stream().anyMatch(candidate -> candidate.name.equals(shadow.name) && candidate.desc.equals(shadow.desc)));
     }
 
     @Test
-    void croppedSpriteInvokerResolvesToTheRenderPearlOverload() throws IOException {
+    void croppedSpriteInvokerResolvesToTheGuiPipelineOverload() throws IOException {
         MethodNode invoker = method(readClass(MIXIN_ROOT + "IMixinGuiGraphics"), "invoke_private_blitSprite_Spiffy");
         assertTrue(invoker.desc.startsWith("(" + PIPELINE));
         assertTrue(readClass(GRAPHICS).methods.stream().anyMatch(candidate -> candidate.name.equals("blitSprite") && candidate.desc.equals(invoker.desc)));
@@ -58,7 +58,8 @@ class MinecraftPortCompatibilityTest {
 
     @Test
     void heartBlinkUsesVanillasDamageCooldownInsteadOfInvulnerability() throws IOException {
-        MethodNode vanilla = method(readClass("net/minecraft/client/gui/Hud"), "extractPlayerHealth");
+        // Vanilla updates the heart blink once per tick
+        MethodNode vanilla = method(readClass("net/minecraft/client/gui/Hud"), "tickPlayerHealth");
         MethodNode custom = method(readClass(MOD_ROOT + "customization/elements/vanillalike/playerhealth/VanillaLikePlayerHealthElement"), "renderPlayerHealthInternal");
         assertTrue(readFields(vanilla).contains("damageCooldownTime"));
         assertTrue(readFields(custom).contains("damageCooldownTime"));

@@ -8,7 +8,7 @@ import de.keksuccino.spiffyhud.util.SpiffyAlignment;
 import de.keksuccino.spiffyhud.util.rendering.SpiffyRenderUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
@@ -327,7 +327,7 @@ public class VanillaLikePlayerHealthElement extends AbstractElement {
         if (this.spiffyAlignment == SpiffyAlignment.TOP_RIGHT || this.spiffyAlignment == SpiffyAlignment.MID_RIGHT || this.spiffyAlignment == SpiffyAlignment.BOTTOM_RIGHT) {
             SpiffyRenderUtils.blitSpriteMirrored(graphics, spriteLocation, x, y, 9, 9, ARGB.white(this.opacity));
         } else {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, spriteLocation, x, y, 9, 9, ARGB.white(this.opacity));
+            graphics.blitSprite(GuiPipeline.TEXTURED, spriteLocation, x, y, 9, 9, ARGB.white(this.opacity));
         }
     }
 
@@ -348,7 +348,7 @@ public class VanillaLikePlayerHealthElement extends AbstractElement {
         if (this.spiffyAlignment == SpiffyAlignment.TOP_RIGHT || this.spiffyAlignment == SpiffyAlignment.MID_RIGHT || this.spiffyAlignment == SpiffyAlignment.BOTTOM_RIGHT) {
             SpiffyRenderUtils.blitSpriteMirrored(graphics, spriteLocation, x, y, 9, 9, ARGB.white(this.opacity));
         } else {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, spriteLocation, x, y, 9, 9, ARGB.white(this.opacity));
+            graphics.blitSprite(GuiPipeline.TEXTURED, spriteLocation, x, y, 9, 9, ARGB.white(this.opacity));
         }
     }
 

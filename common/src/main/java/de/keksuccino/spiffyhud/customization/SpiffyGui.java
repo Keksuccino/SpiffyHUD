@@ -39,10 +39,18 @@ public class SpiffyGui implements Renderable {
     }
 
 
+    /**
+     * Renders the HUD customizations with the mouse position of the graphics, which the HUD mixins move off-screen,
+     * so nothing of the HUD shows a hover state.
+     */
     @Override
-    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
 
         if (!this.shouldRenderCustomizations()) return;
+
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partial = graphics.partialTicks();
 
         this.runLayerTask(() -> {
 
@@ -53,7 +61,7 @@ public class SpiffyGui implements Renderable {
             this.restoreRenderDefaults(graphics);
 
             EventHandler.INSTANCE.postEvent(new RenderScreenEvent.Pre(spiffyOverlayScreen, graphics, mouseX, mouseY, partial));
-            spiffyOverlayScreen.extractRenderState(graphics, mouseX, mouseY, partial);
+            spiffyOverlayScreen.extractRenderState(graphics);
             this.restoreRenderDefaults(graphics);
             EventHandler.INSTANCE.postEvent(new RenderScreenEvent.Post(spiffyOverlayScreen, graphics, mouseX, mouseY, partial));
 

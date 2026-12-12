@@ -1,5 +1,6 @@
 package de.keksuccino.spiffyhud.util.rendering;
 
+import de.keksuccino.fancymenu.util.MathUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
@@ -73,7 +74,7 @@ public class GuiEntityRenderer {
         float bodyDelta = Mth.wrapDegrees(currentOriginalBody - lastOriginalBodyRotation);
         renderedBodyRotation += bodyDelta;
         // Clamp the rendered body rotation to within DEFAULT_FACING ± MAX_BODY_DELTA.
-        renderedBodyRotation = Mth.clamp(renderedBodyRotation, DEFAULT_FACING - MAX_BODY_DELTA, DEFAULT_FACING + MAX_BODY_DELTA);
+        renderedBodyRotation = MathUtils.clamp(renderedBodyRotation, DEFAULT_FACING - MAX_BODY_DELTA, DEFAULT_FACING + MAX_BODY_DELTA);
         lastOriginalBodyRotation = currentOriginalBody;
         // Override the entity's body rotation for rendering.
         entity.yBodyRot = renderedBodyRotation;
@@ -87,7 +88,7 @@ public class GuiEntityRenderer {
         float headDelta = Mth.wrapDegrees(currentOriginalHead - lastOriginalHeadRotation);
         float newRenderedHead = renderedHeadRotation + headDelta;
         // Clamp the head rotation so it stays within ±MAX_HEAD_DELTA of the rendered body rotation.
-        newRenderedHead = Mth.clamp(newRenderedHead, renderedBodyRotation - MAX_HEAD_DELTA, renderedBodyRotation + MAX_HEAD_DELTA);
+        newRenderedHead = MathUtils.clamp(newRenderedHead, renderedBodyRotation - MAX_HEAD_DELTA, renderedBodyRotation + MAX_HEAD_DELTA);
         lastOriginalHeadRotation = currentOriginalHead;
         renderedHeadRotation = newRenderedHead;
         // Override the entity's head rotation.

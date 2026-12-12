@@ -7,7 +7,7 @@ import de.keksuccino.spiffyhud.util.SpiffyAlignment;
 import de.keksuccino.spiffyhud.util.rendering.SpiffyRenderUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.RandomSource;
@@ -174,7 +174,7 @@ public class VanillaLikePlayerFoodElement extends AbstractElement {
             } else {
                 // Normal (non-mirrored) drawing using sprites with updated method signature for 1.21.5
                 graphics.blitSprite(
-                    RenderPipelines.GUI_TEXTURED,
+                    GuiPipeline.TEXTURED,
                     emptySprite, 
                     iconX, 
                     iconY, 
@@ -186,7 +186,7 @@ public class VanillaLikePlayerFoodElement extends AbstractElement {
                 if (i * 2 + 1 < foodLevel) {
                     // Full food icon
                     graphics.blitSprite(
-                        RenderPipelines.GUI_TEXTURED,
+                        GuiPipeline.TEXTURED,
                         fullSprite, 
                         iconX, 
                         iconY, 
@@ -197,7 +197,7 @@ public class VanillaLikePlayerFoodElement extends AbstractElement {
                 } else if (i * 2 + 1 == foodLevel) {
                     // Half food icon
                     graphics.blitSprite(
-                        RenderPipelines.GUI_TEXTURED,
+                        GuiPipeline.TEXTURED,
                         halfSprite, 
                         iconX, 
                         iconY, 

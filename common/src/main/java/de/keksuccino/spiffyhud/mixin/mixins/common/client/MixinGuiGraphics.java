@@ -1,12 +1,12 @@
 package de.keksuccino.spiffyhud.mixin.mixins.common.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import de.keksuccino.spiffyhud.util.rendering.ExtendedGuiGraphics;
 import de.keksuccino.spiffyhud.util.rendering.exclusion.ExclusionAreaStack;
 import de.keksuccino.spiffyhud.util.rendering.exclusion.IGuiGraphicsExclusionArea;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.resources.Identifier;
@@ -27,11 +27,11 @@ public abstract class MixinGuiGraphics implements IGuiGraphicsExclusionArea, Ext
     private final ExclusionAreaStack spiffyHud$exclusionAreaStack = new ExclusionAreaStack();
 
     @Shadow
-    protected abstract void innerBlit(RenderPipeline renderType, Identifier resourceLocation, int x1, int x2, int y1, int y2, float u1, float u2, float v1, float v2, int color);
+    protected abstract void innerBlit(GuiPipeline renderType, Identifier resourceLocation, int x1, int x2, int y1, int y2, float u1, float u2, float v1, float v2, int color);
 
     @Override
     @Unique
-    public void blitMirrored_Spiffy(RenderPipeline renderType, Identifier texture, int x, int y, int width, int height, float u, float v, float uWidth, float vHeight, int textureWidth, int textureHeight, int color) {
+    public void blitMirrored_Spiffy(GuiPipeline renderType, Identifier texture, int x, int y, int width, int height, float u, float v, float uWidth, float vHeight, int textureWidth, int textureHeight, int color) {
 
         RenderSystem.assertOnRenderThread();
 
@@ -48,7 +48,7 @@ public abstract class MixinGuiGraphics implements IGuiGraphicsExclusionArea, Ext
 
     @Override
     @Unique
-    public void blitMirroredMatrix_Spiffy(RenderPipeline renderType, Identifier texture, int x, int y, int width, int height, float u, float v, float uWidth, float vHeight, int textureWidth, int textureHeight, int color) {
+    public void blitMirroredMatrix_Spiffy(GuiPipeline renderType, Identifier texture, int x, int y, int width, int height, float u, float v, float uWidth, float vHeight, int textureWidth, int textureHeight, int color) {
 
         GuiGraphicsExtractor self = (GuiGraphicsExtractor)(Object)this;
 
@@ -114,15 +114,15 @@ public abstract class MixinGuiGraphics implements IGuiGraphicsExclusionArea, Ext
         }
     }
 
-    @Inject(method = "fill(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;IIIII)V", at = @At("HEAD"), cancellable = true)
-    private void spiffyHud$checkFillExclusion(RenderPipeline pipeline, int minX, int minY, int maxX, int maxY, int color, CallbackInfo ci) {
+    @Inject(method = "fill(Lnet/minecraft/client/gui/GuiPipeline;IIIII)V", at = @At("HEAD"), cancellable = true)
+    private void spiffyHud$checkFillExclusion(GuiPipeline pipeline, int minX, int minY, int maxX, int maxY, int color, CallbackInfo ci) {
         if (spiffyHud$shouldSkipRect(minX, minY, maxX, maxY)) {
             ci.cancel();
         }
     }
 
-    @Inject(method = "fill(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/client/gui/render/TextureSetup;IIII)V", at = @At("HEAD"), cancellable = true)
-    private void spiffyHud$checkFillExclusion(RenderPipeline pipeline, TextureSetup textureSetup, int minX, int minY, int maxX, int maxY, CallbackInfo ci) {
+    @Inject(method = "fill(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/client/gui/render/TextureSetup;IIII)V", at = @At("HEAD"), cancellable = true)
+    private void spiffyHud$checkFillExclusion(GuiPipeline pipeline, TextureSetup textureSetup, int minX, int minY, int maxX, int maxY, CallbackInfo ci) {
         if (spiffyHud$shouldSkipRect(minX, minY, maxX, maxY)) {
             ci.cancel();
         }
@@ -156,8 +156,8 @@ public abstract class MixinGuiGraphics implements IGuiGraphicsExclusionArea, Ext
     
     // ===== BLIT & SPRITE METHODS =====
 
-    @Inject(method = "innerBlit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V", at = @At("HEAD"), cancellable = true)
-    private void spiffyHud$checkInnerBlit(RenderPipeline pipeline, Identifier atlasLocation, int x0, int x1, int y0, int y1, float minU, float maxU, float minV, float maxV, int color, CallbackInfo ci) {
+    @Inject(method = "innerBlit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V", at = @At("HEAD"), cancellable = true)
+    private void spiffyHud$checkInnerBlit(GuiPipeline pipeline, Identifier atlasLocation, int x0, int x1, int y0, int y1, float minU, float maxU, float minV, float maxV, int color, CallbackInfo ci) {
         if (this.spiffyHud$shouldSkipRect(x0, y0, x1, y1)) {
             ci.cancel();
         }

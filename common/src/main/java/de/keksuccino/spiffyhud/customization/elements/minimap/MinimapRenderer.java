@@ -1,5 +1,6 @@
 package de.keksuccino.spiffyhud.customization.elements.minimap;
 
+import de.keksuccino.fancymenu.util.MathUtils;
 import de.keksuccino.fancymenu.util.properties.Property;
 import de.keksuccino.fancymenu.util.resource.ResourceSupplier;
 import de.keksuccino.fancymenu.util.resource.resources.texture.ITexture;
@@ -56,18 +57,18 @@ final class MinimapRenderer {
         ClientLevel level = minecraft.level;
         Player player = minecraft.player;
         boolean live = (level != null) && (player != null);
-        float opacity = Mth.clamp(element.opacity, 0.0F, 1.0F);
+        float opacity = MathUtils.clamp(element.opacity, 0.0F, 1.0F);
         if (opacity <= 0.0F) return;
 
         MinimapDesign design = element.getDesign();
         ITexture customFrame = resolveTexture(element.frameTexture.get());
         boolean paintFrame = (customFrame == null);
-        int inset = paintFrame ? design.frameThickness : Mth.clamp(element.frameTextureInset.getInteger(), 0, Math.min(width, height) / 2);
+        int inset = paintFrame ? design.frameThickness : MathUtils.clamp(element.frameTextureInset.getInteger(), 0, Math.min(width, height) / 2);
         MinimapTextures.FrameTexture frame = MinimapTextures.getFrame(width, height, element.getShape(), design, inset, paintFrame);
         MinimapFrameArt art = frame.art();
         MinimapTextures.IconTexture icons = MinimapTextures.getIcons(design);
         Colors colors = Colors.of(element, opacity);
-        float iconScale = Mth.clamp(element.iconScale.getFloat(), 0.25F, 8.0F);
+        float iconScale = MathUtils.clamp(element.iconScale.getFloat(), 0.25F, 8.0F);
 
         double worldX;
         double worldZ;
@@ -310,7 +311,7 @@ final class MinimapRenderer {
     }
 
     private static int applyOpacity(int argb, float opacity) {
-        int alpha = Mth.clamp(Math.round((argb >>> 24) * opacity), 0, 255);
+        int alpha = MathUtils.clamp(Math.round((argb >>> 24) * opacity), 0, 255);
         return (alpha << 24) | (argb & 0x00FFFFFF);
     }
 

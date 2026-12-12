@@ -8,7 +8,7 @@ import de.keksuccino.spiffyhud.util.SpiffyAlignment;
 import de.keksuccino.spiffyhud.util.rendering.SpiffyRenderUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -209,7 +209,7 @@ public class VanillaLikeMountHealthElement extends AbstractElement {
                         );
                     } else {
                         graphics.blitSprite(
-                            RenderPipelines.GUI_TEXTURED,
+                            GuiPipeline.TEXTURED,
                             HEART_VEHICLE_CONTAINER_SPRITE, 
                             heartX, 
                             heartY, 
@@ -234,7 +234,7 @@ public class VanillaLikeMountHealthElement extends AbstractElement {
                             );
                         } else {
                             graphics.blitSprite(
-                                RenderPipelines.GUI_TEXTURED,
+                                GuiPipeline.TEXTURED,
                                 HEART_VEHICLE_FULL_SPRITE, 
                                 heartX, 
                                 heartY, 
@@ -257,7 +257,7 @@ public class VanillaLikeMountHealthElement extends AbstractElement {
                             );
                         } else {
                             graphics.blitSprite(
-                                RenderPipelines.GUI_TEXTURED,
+                                GuiPipeline.TEXTURED,
                                 HEART_VEHICLE_HALF_SPRITE, 
                                 heartX, 
                                 heartY, 

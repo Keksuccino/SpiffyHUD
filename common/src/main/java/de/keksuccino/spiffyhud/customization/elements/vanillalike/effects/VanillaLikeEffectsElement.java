@@ -4,12 +4,13 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Ordering;
 import de.keksuccino.fancymenu.customization.element.AbstractElement;
 import de.keksuccino.fancymenu.customization.element.ElementBuilder;
+import de.keksuccino.fancymenu.util.MathUtils;
 import de.keksuccino.spiffyhud.SpiffyUtils;
 import de.keksuccino.spiffyhud.util.SizeAndPositionRecorder;
 import de.keksuccino.spiffyhud.util.SpiffyAlignment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
@@ -211,16 +212,16 @@ public class VanillaLikeEffectsElement extends AbstractElement {
             if (this.shouldRenderBar) {
                 // Render background for the effect icon.
                 if (effectInstance.isAmbient()) {
-                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, EFFECT_BACKGROUND_AMBIENT_SPRITE, finalIconX, beneficialRowY, 24, 24, ARGB.white(this.opacity));
+                    graphics.blitSprite(GuiPipeline.TEXTURED, EFFECT_BACKGROUND_AMBIENT_SPRITE, finalIconX, beneficialRowY, 24, 24, ARGB.white(this.opacity));
                 } else {
-                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, EFFECT_BACKGROUND_SPRITE, finalIconX, beneficialRowY, 24, 24, ARGB.white(this.opacity));
+                    graphics.blitSprite(GuiPipeline.TEXTURED, EFFECT_BACKGROUND_SPRITE, finalIconX, beneficialRowY, 24, 24, ARGB.white(this.opacity));
                     if (effectInstance.endsWithin(200)) {
                         int duration = effectInstance.getDuration();
                         int fadeFactor = 10 - duration / 20;
-                        iconAlpha = Mth.clamp((float) duration / 10.0f / 5.0f * 0.5f, 0.0f, 0.5f)
+                        iconAlpha = MathUtils.clamp((float) duration / 10.0f / 5.0f * 0.5f, 0.0f, 0.5f)
                                 + Mth.cos((float) duration * (float) Math.PI / 5.0f)
-                                * Mth.clamp((float) fadeFactor / 10.0f * 0.25f, 0.0f, 0.25f);
-                        iconAlpha = Mth.clamp(iconAlpha, 0.0f, 1.0f);
+                                * MathUtils.clamp((float) fadeFactor / 10.0f * 0.25f, 0.0f, 0.25f);
+                        iconAlpha = MathUtils.clamp(iconAlpha, 0.0f, 1.0f);
                     }
                 }
             }
@@ -238,7 +239,7 @@ public class VanillaLikeEffectsElement extends AbstractElement {
                 renderTasks.add(() -> {
                     // Render the effect icon with proper alpha
                     graphics.blitSprite(
-                        RenderPipelines.GUI_TEXTURED,
+                        GuiPipeline.TEXTURED,
                         effectSprite,
                         iconX + 3,
                         iconY + 3,
@@ -259,16 +260,16 @@ public class VanillaLikeEffectsElement extends AbstractElement {
             
             if (this.shouldRenderBar) {
                 if (effectInstance.isAmbient()) {
-                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, EFFECT_BACKGROUND_AMBIENT_SPRITE, finalIconX, harmfulRowY, 24, 24, ARGB.white(this.opacity));
+                    graphics.blitSprite(GuiPipeline.TEXTURED, EFFECT_BACKGROUND_AMBIENT_SPRITE, finalIconX, harmfulRowY, 24, 24, ARGB.white(this.opacity));
                 } else {
-                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, EFFECT_BACKGROUND_SPRITE, finalIconX, harmfulRowY, 24, 24, ARGB.white(this.opacity));
+                    graphics.blitSprite(GuiPipeline.TEXTURED, EFFECT_BACKGROUND_SPRITE, finalIconX, harmfulRowY, 24, 24, ARGB.white(this.opacity));
                     if (effectInstance.endsWithin(200)) {
                         int duration = effectInstance.getDuration();
                         int fadeFactor = 10 - duration / 20;
-                        iconAlpha = Mth.clamp((float) duration / 10.0f / 5.0f * 0.5f, 0.0f, 0.5f)
+                        iconAlpha = MathUtils.clamp((float) duration / 10.0f / 5.0f * 0.5f, 0.0f, 0.5f)
                                 + Mth.cos((float) duration * (float) Math.PI / 5.0f)
-                                * Mth.clamp((float) fadeFactor / 10.0f * 0.25f, 0.0f, 0.25f);
-                        iconAlpha = Mth.clamp(iconAlpha, 0.0f, 1.0f);
+                                * MathUtils.clamp((float) fadeFactor / 10.0f * 0.25f, 0.0f, 0.25f);
+                        iconAlpha = MathUtils.clamp(iconAlpha, 0.0f, 1.0f);
                     }
                 }
             }
@@ -286,7 +287,7 @@ public class VanillaLikeEffectsElement extends AbstractElement {
                 renderTasks.add(() -> {
                     // Render the effect icon with proper alpha
                     graphics.blitSprite(
-                        RenderPipelines.GUI_TEXTURED,
+                        GuiPipeline.TEXTURED,
                         effectSprite,
                         iconX + 3,
                         iconY + 3,

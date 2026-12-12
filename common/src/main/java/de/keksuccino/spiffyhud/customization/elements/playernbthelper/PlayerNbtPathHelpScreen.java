@@ -67,7 +67,7 @@ public class PlayerNbtPathHelpScreen extends Screen {
 
     }
 
-    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
+    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
 
         if (!this.textSet) {
             StringBuilder lineString = new StringBuilder();
@@ -81,7 +81,7 @@ public class PlayerNbtPathHelpScreen extends Screen {
         graphics.fill(0, 0, this.width, this.height, UIBase.getUITheme().ui_interface_background_color.getColorInt());
         graphics.fill(0, this.height - this.footerHeight, this.width, this.height, UIBase.getUITheme().ui_interface_area_background_color_type_1.getColorInt());
 
-        super.extractRenderState(graphics, mouseX, mouseY, partial);
+        super.extractRenderState(graphics);
 
     }
 

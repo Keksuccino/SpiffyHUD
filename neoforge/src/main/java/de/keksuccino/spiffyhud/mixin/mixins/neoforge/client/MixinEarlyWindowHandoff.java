@@ -1,0 +1,25 @@
+package de.keksuccino.spiffyhud.mixin.mixins.neoforge.client;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import de.keksuccino.spiffyhud.util.window.OffscreenTestClient;
+import net.neoforged.neoforge.client.loading.earlydisplay.EarlyWindowHandoff;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+
+// Dev-only off-screen test client mode (see OffscreenTestClient and TESTING_GUIDELINES.md)
+@Mixin(EarlyWindowHandoff.class)
+public class MixinEarlyWindowHandoff {
+
+    /**
+     * @reason Keeps the game window hidden in the off-screen test client mode.
+     * NeoForge creates the game window hidden and shows it once the early loading screen handed over to Minecraft, with or without an early loading screen.
+     * Minecraft's own Window#show() still runs afterwards, which MixinWindow handles.
+     */
+    @WrapOperation(method = "completeWindowHandoff", at = @At(value = "INVOKE", target = "Lorg/lwjgl/sdl/SDLVideo;SDL_ShowWindow(J)Z", remap = false))
+    private static boolean wrap_SDL_ShowWindow_Spiffy(long window, Operation<Boolean> original) {
+        if (OffscreenTestClient.isEnabled()) return true;
+        return original.call(window);
+    }
+
+}

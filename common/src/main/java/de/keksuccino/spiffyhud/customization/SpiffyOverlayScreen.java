@@ -3,6 +3,7 @@ package de.keksuccino.spiffyhud.customization;
 import de.keksuccino.fancymenu.customization.ScreenCustomization;
 import de.keksuccino.fancymenu.customization.element.anchor.ElementAnchorPoints;
 import de.keksuccino.fancymenu.customization.layout.editor.LayoutEditorScreen;
+import de.keksuccino.fancymenu.util.MathUtils;
 import de.keksuccino.fancymenu.util.ObjectHolder;
 import de.keksuccino.fancymenu.util.rendering.ui.widget.RendererWidget;
 import de.keksuccino.spiffyhud.customization.elements.Elements;
@@ -22,7 +23,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -112,21 +113,21 @@ public class SpiffyOverlayScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(@NotNull GuiGraphicsExtractor $$0, int $$1, int $$2, float $$3) {
+    public void extractRenderState(@NotNull GuiGraphicsExtractor $$0) {
 
         //Don't render widgets when not in the editor
         if (!(Minecraft.getInstance().gui.screen() instanceof LayoutEditorScreen)) return;
 
         this.children().forEach(guiEventListener -> {
             if (guiEventListener instanceof Renderable renderable) {
-                renderable.extractRenderState($$0, $$1, $$2, $$3);
+                renderable.extractRenderState($$0);
             }
         });
 
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor $$0, int $$1, int $$2, float $$3) {
+    public void extractBackground(GuiGraphicsExtractor $$0) {
     }
 
     protected RendererWidget buildHotbarWidget() {
@@ -303,7 +304,7 @@ public class SpiffyOverlayScreen extends Screen {
             // Update the animated tick value by incrementing it
             animatedTickHolder.set(animatedTickHolder.get() + 0.005f);
             // Use the animated tick value to create a color cycle
-            int animatedTextColor = Mth.hsvToArgb(Mth.clamp(animatedTickHolder.get() % 1.0f, 0.0f, 1.0f), 0.7f, 0.6f, 255);
+            int animatedTextColor = Mth.hsvToArgb(MathUtils.clamp(animatedTickHolder.get() % 1.0f, 0.0f, 1.0f), 0.7f, 0.6f, 255);
             graphics.pose().pushMatrix();
             graphics.pose().translate(this.width / 2, textY);
             graphics.textWithBackdrop(font, message, -messageWidth / 2, -4, messageWidth, animatedTextColor);
@@ -316,7 +317,7 @@ public class SpiffyOverlayScreen extends Screen {
         int crosshairY = (this.height - 15) / 2;
         return new SpiffyRendererWidget(crosshairX, crosshairY, 15, 15, (graphics, mX, mY, partial, gx, gy, gwidth, gheight, widget) -> {
             // In 1.21.5, use the RenderType.crosshair() method for proper rendering
-            graphics.blitSprite(RenderPipelines.CROSSHAIR, CROSSHAIR_SPRITE, crosshairX, crosshairY, 15, 15);
+            graphics.blitSprite(GuiPipeline.CROSSHAIR, CROSSHAIR_SPRITE, crosshairX, crosshairY, 15, 15);
         }).setWidgetIdentifierFancyMenu(VanillaHudElements.CROSSHAIR_IDENTIFIER);
     }
 
@@ -335,22 +336,22 @@ public class SpiffyOverlayScreen extends Screen {
                     int fillWidth = (int)(progress * 16.0f);
                     
                     // Use crosshair RenderType for attack indicator background
-                    graphics.blitSprite(RenderPipelines.CROSSHAIR, CROSSHAIR_ATTACK_INDICATOR_BACKGROUND_SPRITE, crossX, crossY, 16, 4);
+                    graphics.blitSprite(GuiPipeline.CROSSHAIR, CROSSHAIR_ATTACK_INDICATOR_BACKGROUND_SPRITE, crossX, crossY, 16, 4);
                     
                     if (fillWidth > 0) {
                         // Use crosshair RenderType for attack indicator progress
-                        graphics.blitSprite(RenderPipelines.CROSSHAIR, CROSSHAIR_ATTACK_INDICATOR_PROGRESS_SPRITE, 16, 4, 0, 0, crossX, crossY, fillWidth, 4);
+                        graphics.blitSprite(GuiPipeline.CROSSHAIR, CROSSHAIR_ATTACK_INDICATOR_PROGRESS_SPRITE, 16, 4, 0, 0, crossX, crossY, fillWidth, 4);
                     }
 
                     // Render hotbar indicator with RenderType.guiTextured
                     int fillHeight = (int)(progress * 18.0f);
                     
                     // Render background
-                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR_ATTACK_INDICATOR_BACKGROUND_SPRITE, hotX, hotY, 18, 18);
+                    graphics.blitSprite(GuiPipeline.TEXTURED, HOTBAR_ATTACK_INDICATOR_BACKGROUND_SPRITE, hotX, hotY, 18, 18);
                     
                     if (fillHeight > 0) {
                         // Render progress bar
-                        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR_ATTACK_INDICATOR_PROGRESS_SPRITE, 18, 18, 0, 18 - fillHeight, hotX, hotY + 18 - fillHeight, 18, fillHeight);
+                        graphics.blitSprite(GuiPipeline.TEXTURED, HOTBAR_ATTACK_INDICATOR_PROGRESS_SPRITE, 18, 18, 0, 18 - fillHeight, hotX, hotY + 18 - fillHeight, 18, fillHeight);
                     }
                 }
         ).setWidgetIdentifierFancyMenu(VanillaHudElements.ATTACK_INDICATOR_IDENTIFIER);
@@ -431,10 +432,10 @@ public class SpiffyOverlayScreen extends Screen {
         }
 
         @Override
-        protected void extractWidgetRenderState(@NotNull GuiGraphicsExtractor $$0, int $$1, int $$2, float $$3) {
+        protected void extractWidgetRenderState(@NotNull GuiGraphicsExtractor $$0) {
             //Don't render widgets when not in the editor
             if (!(Minecraft.getInstance().gui.screen() instanceof LayoutEditorScreen)) return;
-            super.extractWidgetRenderState($$0, $$1, $$2, $$3);
+            super.extractWidgetRenderState($$0);
         }
 
     }
